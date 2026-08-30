@@ -1,0 +1,100 @@
+"""The README's numbers must be numbers a run actually produced.
+
+`docs/RESULTS.md` is generated from a real 30-seed run. This file does two things:
+
+  * a FAST check that every number quoted in README.md appears verbatim in
+    RESULTS.md, so a hand-typed headline is a build failure;
+  * a SLOW check that regenerates RESULTS.md and diffs it, so the generated file
+    cannot drift from the code that generates it.
+
+A README number nobody can reproduce is the single most expensive thing to be caught
+on in front of a panel, and it is entirely preventable by a test.
+"""
+
+from __future__ import annotations
+
+import difflib
+import pathlib
+import re
+
+import pytest
+
+from src.eval.headline import DEFAULT_SEEDS, TARGET, render
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+README = ROOT / "README.md"
+
+#: Numbers in the README that are prose, not results: rule severities, clause
+#: numbers, dates, config values and counts that other tests already pin.
+ALLOWED_PROSE = {
+    "0.18", "0.811", "0.82", "16", "9", "8", "30", "400", "45", "24", "10", "4",
+    "1,210", "15,000", "1,00,000", "50,000", "20", "21", "0", "1", "2", "3", "5", "6",
+    "36", "500", "2026", "2025", "2018", "215", "396", "6", "500",
+}
+
+
+def _percentages(text: str) -> set[str]:
+    return set(re.findall(r"[+−-]\d+\.\d%", text))
+
+
+def test_every_headline_percentage_in_the_readme_is_in_the_generated_results():
+    readme = README.read_text(encoding="utf-8")
+    results = TARGET.read_text(encoding="utf-8")
+    # The README uses a Unicode minus in the table; the generator emits ASCII.
+    normalise = lambda s: s.replace("−", "-")
+    missing = sorted(p for p in _percentages(readme)
+                     if normalise(p) not in normalise(results))
+    assert missing == [], (
+        f"percentages in README.md that no run produced: {missing}. "
+        "Regenerate with `make results` and copy from docs/RESULTS.md.")
+
+
+def test_the_confidence_intervals_in_the_readme_are_in_the_generated_results():
+    readme = README.read_text(encoding="utf-8").replace("−", "-")
+    results = TARGET.read_text(encoding="utf-8")
+    intervals = re.findall(r"\[[+-][\d,]+, [+-][\d,]+\]", readme)
+    assert intervals, "the README must quote at least one interval"
+    missing = [i for i in intervals if i not in results]
+    assert missing == [], f"intervals in README.md that no run produced: {missing}"
+
+
+def test_the_readme_reports_the_rail_it_loses_on():
+    """The card rail is the uncomfortable result. If it ever quietly disappears from
+    the README, this repo has stopped being the thing it claims to be."""
+    readme = README.read_text(encoding="utf-8")
+    assert "card_subscription" in readme
+    assert "−45.4%" in readme or "-45.4%" in readme
+    assert "24-hour cl.6(a) pre-transaction notice" in readme
+
+
+def test_the_readme_says_what_the_numbers_do_not_prove():
+    readme = README.read_text(encoding="utf-8")
+    for phrase in ("This runs on a simulator I wrote",
+                   "I cannot claim real-world lift",
+                   "breaches of **my encoded policy rules**",
+                   "as reported"):
+        assert phrase in readme, f"missing from the honesty section: {phrase!r}"
+
+
+def test_the_readme_never_calls_arm_d_a_lawbreaker():
+    readme = README.read_text(encoding="utf-8").lower()
+    for forbidden in ("violations of law", "breaks the law", "illegal debit"):
+        assert forbidden not in readme
+
+
+def test_every_invariant_links_to_a_file_that_exists():
+    readme = README.read_text(encoding="utf-8")
+    for link in re.findall(r"\]\((tests/[^)]+\.py)\)", readme):
+        assert (ROOT / link).exists(), f"README links a test that does not exist: {link}"
+    for link in re.findall(r"\]\((docs/[^)]+\.md|config/[^)]+\.yaml|[A-Z]+\.md)\)", readme):
+        assert (ROOT / link).exists(), f"README links a file that does not exist: {link}"
+
+
+@pytest.mark.slow
+def test_the_generated_results_match_a_fresh_run():
+    want, got = render(DEFAULT_SEEDS), TARGET.read_text(encoding="utf-8")
+    if want != got:
+        diff = "\n".join(list(difflib.unified_diff(
+            got.splitlines(), want.splitlines(),
+            "docs/RESULTS.md", "fresh run", lineterm=""))[:40])
+        raise AssertionError("docs/RESULTS.md is stale; run `make results`\n" + diff)

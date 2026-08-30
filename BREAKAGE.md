@@ -138,3 +138,61 @@ asserts that the largest enumerated kill index lands inside the run.
 **What it changed about how I build:** a fault-injection test needs an assertion that the fault
 was actually injected. "The system survived" and "the system was never attacked" produce the
 same green tick.
+
+## 2026-08-30 — ISSUER_DOWN was dead code wearing a passing test
+
+**Where:** `src/sim/spec.py`, found by `supp=0` in the first four-arm run
+**What I expected:** some contacts suppressed because a bank outage was open.
+**What happened:** zero, in a whole 45-day run, across every seed. Every unit test for the rule
+passed, because every unit test handed it a downtime I had constructed to overlap.
+**Why:** the world generated 6 downtimes and ~136 outage failures **independently**. A
+`bank_technical_error` for issuer PUNB on day 12 and a UPI downtime for issuer SBIN on day 30
+never coincide, so the correlation the rule keys on did not exist in the data. The rule was
+correct and unreachable.
+**Fix:** downtimes are generated FIRST and an outage failure is placed *inside* an open window
+for its own rail, inheriting that window's instrument. `events_per_run` went 6 → 24, which is
+roughly one outage every other day across four rails and is not a busy day on any real feed.
+Added `test_the_run_reports_suppressed_contacts_as_a_first_class_number`, which fails if the
+rule never fires in a whole run.
+**What it cost:** 30 minutes.
+**What it changed about how I build:** unit tests prove a predicate is *correct*. They cannot
+prove it is *reachable*. Every rule that is supposed to fire in production now has one test that
+runs the whole system and asserts it fired at least once.
+**Also honest:** the number is 10 per seed, not hundreds, and I am reporting 10. The harness
+takes one decision instant per day, so the rule can only suppress an outage still open at 20:40.
+I changed `docs/DEMO.md`, which had a hard-coded 47 from the plan, to read the number off the run.
+
+## 2026-08-30 — loosening one rule quietly broke the termination argument
+
+**Where:** `config/policy.yaml` `OUTREACH_BUDGET.exempt_from_count`, caught by
+`test_every_workflow_terminates`
+**What happened:** exempting the mandatory cl.6(a) pre-debit notice from the discretionary
+contact cap made a previously-failing proposal pass, and the invariant test that asserted "after
+the cap, nothing gets through" went red.
+**Why:** the test was encoding the termination argument as *"the count cap blocks everything"*.
+Once one action type is exempt, that argument is false — and it was false in a way that mattered,
+because an unbounded stream of notices would be a real harassment hole.
+**Fix:** the argument was restated rather than the test relaxed. Termination now rests on three
+things and each has its own test: discretionary contacts are capped; the **rolling spend cap**
+bounds *all* contacts including exempt ones; and Tier 0 writes off at 21 days. Plus an empirical
+test over a full Arm C run asserting every case old enough reaches a terminal state.
+**What it cost:** 25 minutes, and one further failure when I forgot `HUMAN_HANDOFF` is also a
+terminal state — 121 cases "never terminated" because they had been escalated to a human.
+**What it changed about how I build:** this is the only rule I loosened in the whole build, I
+did it while investigating why Arm C was losing the card rail, and it moved that rail from
+-47.4% to -45.4%. It did not rescue the number. If it had, I would have had to ask much harder
+whether I was fixing a mis-calibration or shopping for a result. Recording the before/after in
+`docs/METRICS.md` was the way to keep that question answerable later.
+
+## 2026-08-30 — the sixteenth rule silently invalidated the protected frame
+
+**Where:** `docs/DEMO.md`, `tests/fixtures/cold_open.json`, caught by `test_explain_frame.py`
+**What happened:** enabling `ISSUER_DOWN` in Session 4 made the cold open print
+`16 rules evaluated`, while the video script and the committed fixture both said 15.
+**Why:** the count is real output and the script was a literal. Nothing was wrong with the code.
+**Fix:** updated both, and the test that diffs the CLI frame against `docs/DEMO.md` is what
+caught it before a recording did.
+**What it cost:** 5 minutes.
+**What it changed about how I build:** this is the whole reason "the CLI prints the frame
+DEMO.md specifies" is a done-condition on every session rather than a check before recording. It
+would have been found in a studio otherwise, at the cost of a whole take.

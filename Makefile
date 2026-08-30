@@ -2,7 +2,7 @@ PY := .venv/bin/python
 SEEDS ?= 30
 ARMS  ?= A,B
 
-.PHONY: help test prove eval demo demo-frame demo-live report chaos check-glyphs refresh-cache lint regdoc explain chaos-duplicate run tail replay
+.PHONY: help test prove eval demo demo-frame demo-live report chaos check-glyphs refresh-cache lint regdoc explain chaos-duplicate run tail replay results demo-hinglish replay-first
 
 help:
 	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | column -t -s "$$(printf '\t')"
@@ -16,13 +16,22 @@ prove:           ## the guarantee table: every invariant, its test, PASS/FAIL
 eval:            ## run the arms and print the rupee table  (make eval ARMS=A,B SEEDS=30)
 	$(PY) -m recovery eval --arms $(ARMS) --seeds $(SEEDS)
 
-demo: check-glyphs demo-frame  ## the full demo path, glyph-gated
+demo: demo-frame run replay-first eval  ## the recording sequence, in DEMO.md order
+
+demo-hinglish: check-glyphs  ## the beats that render Devanagari -- glyph-gated (Session 6)
+	@echo "Session 6 beats; check-glyphs must be green before recording these."
+
+replay-first:    ## replay whatever the last run produced first
+	@$(PY) -m recovery replay $$($(PY) -c "import json,sys;print(json.loads(open('out/audit.jsonl').readline())['event_id'])") --explain
 
 demo-frame:      ## render the cold-open frame from a committed fixture
 	@$(PY) -m recovery replay evt_10427 --explain --fixture tests/fixtures/cold_open.json
 
 demo-live:       ## same demo but calling the API for real (offered to the panel)
 	RECOVERY_LLM=live $(MAKE) demo
+
+results:         ## regenerate docs/RESULTS.md from a real 30-seed run
+	@$(PY) -m src.eval.headline
 
 report:          ## build out/report.html from a real run
 	$(PY) -m recovery report

@@ -4,7 +4,7 @@
 `tests/unit/test_results_doc.py` regenerates this file and diffs it, so a number
 in the README that no run actually produced is a build failure.
 
-`30` seeds x `400` customers x `45` days -- about 1,210 revenue-at-risk events per seed.
+`30` seeds x `400` customers x `45` days -- about 1,200 revenue-at-risk events per seed.
 Ground truth is a function of the seed alone, so every arm faces the same customer
 with the same true failure cause on the same day. The estimator is therefore on the
 **difference**, and never three independent CIs on shared seeded populations.
@@ -13,10 +13,10 @@ with the same true failure cause on the same day. The estimator is therefore on 
 
 | arm | events | recovered n | recovered | contacts/rec | channel spend | breaches |
 |---|---:|---:|---:|---:|---:|---:|
-| A  no intervention (control) | 1,210 | 190 | Rs 4,01,459.73 | 0.00 | Rs 0 | 0 |
-| B  Razorpay default (per rail) | 1,210 | 642 | Rs 13,65,812.23 | 3.03 | Rs 336.97 | 0 |
-| C  Control Arm | 1,210 | 615 | Rs 13,06,984.60 | 1.35 | Rs 326 | 0 |
-| D  gate removed | 1,210 | 822 | Rs 17,43,725.36 | 3.46 | Rs 6,994.56 | 4,693 |
+| A  no intervention (control) | 1,200 | 189 | Rs 4,13,029.36 | 0.00 | Rs 0 | 0 |
+| B  Razorpay default (per rail) | 1,200 | 597 | Rs 12,80,275.63 | 3.25 | Rs 336.69 | 0 |
+| C  Control Arm | 1,200 | 594 | Rs 12,64,171.06 | 1.41 | Rs 329.67 | 0 |
+| D  gate removed | 1,200 | 783 | Rs 16,65,172.93 | 4.30 | Rs 6,739.50 | 6,029 |
 
 ## The headline: Arm C against Arm B, paired bootstrap 95% CI
 
@@ -25,11 +25,11 @@ only thing worth knowing.
 
 | rail | lift | 95% CI on the delta (Rs/seed) | seeds favouring C | sign test | contacts |
 |---|---:|---|---:|---:|---:|
-| `card_subscription` | **-45.4%** | [-282,478, -248,743] | 0/30 | p=0.0000 | 0.29x |
-| `emandate` | **+17.3%** | [+24,803, +45,150] | 26/30 | p=0.0001 | 0.43x |
-| `payment_link` | **+20.1%** | [+18,701, +34,039] | 27/30 | p=0.0000 | 0.23x |
-| `upi_autopay` | **+32.2%** | [+126,179, +161,921] | 30/30 | p=0.0000 | 0.76x |
-| **pooled** | **-4.3%** | [-86,557, -30,832] | 9/30 | p=0.0428 | 0.43x |
+| `card_subscription` | **-45.2%** | [-264,066, -231,731] | 0/30 | p=0.0000 | 0.29x |
+| `emandate` | **+17.2%** | [+23,841, +44,552] | 25/30 | p=0.0003 | 0.45x |
+| `payment_link` | **+21.4%** | [+18,836, +31,774] | 28/30 | p=0.0000 | 0.23x |
+| `upi_autopay` | **+41.4%** | [+155,632, +188,415] | 30/30 | p=0.0000 | 0.76x |
+| **pooled** | **-1.3%** | [-45,782, +12,638] | 14/30 | p=0.8555 | 0.43x |
 
 ## The price of the gate: Arm D against Arm C
 
@@ -37,18 +37,19 @@ Arm D is Arm C with **one substituted collaborator** -- the policy gate replaced
 a null gate that always allows. The decider is identical, asserted by identity in
 `tests/unit/test_arm_c_and_d.py::test_arm_d_adds_no_behaviour_to_the_decider`.
 
-- Arm D recovers **+33.4%** more than Arm C (95% CI [+421,914, +451,275] Rs/seed, 30/30 seeds).
-- Arm D commits **4,693 breaches of encoded policy rules per seed**, broken out below. Arm C commits zero.
+- Arm D recovers **+31.7%** more than Arm C (95% CI [+385,097, +415,896] Rs/seed, 30/30 seeds).
+- Arm D commits **6,029 breaches of encoded policy rules per seed**, broken out below. Arm C commits zero.
 
 | rule breached | per seed |
 |---|---:|
-| `COOLDOWN_ACTIVE` | 2,297 |
-| `OUTREACH_BUDGET` | 1,914 |
-| `CONSENT_REVOKED_90D` | 206 |
-| `TCCCPR_BLOCKED_PREFERENCE` | 199 |
-| `DISPUTE_HOLD` | 59 |
-| `ISSUER_DOWN` | 11 |
-| `LADDER_MONOTONE` | 7 |
+| `COOLDOWN_ACTIVE` | 2,835 |
+| `OUTREACH_BUDGET` | 2,426 |
+| `CONSENT_REVOKED_90D` | 248 |
+| `TCCCPR_BLOCKED_PREFERENCE` | 229 |
+| `PROMISE_ACTIVE` | 211 |
+| `DISPUTE_HOLD` | 62 |
+| `ISSUER_DOWN` | 12 |
+| `LADDER_MONOTONE` | 6 |
 
 **These are breaches of my encoded predicates on a synthetic population**, counted by
 the same code that asserts in CI. Not a legal finding, and this repo never says
@@ -57,7 +58,7 @@ otherwise. Arm B is scoped out of this counter -- see `docs/METRICS.md`.
 ## Diagnostics
 
 - Tier-0 coverage is measured against the ambiguous share **pre-registered at 0.18** in `config/simulator.yaml` before the classifier was written.
-- Arm C escalated **219** events per seed to a human, with **Rs 4,69,967.16** of at-risk revenue sitting in that bucket. Reported, not hidden.
-- **10** contacts per seed suppressed because the bank was down, not the customer.
-- Arm C opt-outs: **1.8** per seed on 831 contacts; Arm B: **8.0** on 1,943.
+- Arm C escalated **215** events per seed to a human, with **Rs 4,61,580.93** of at-risk revenue sitting in that bucket. Reported, not hidden.
+- **11** contacts per seed suppressed because the bank was down, not the customer.
+- Arm C opt-outs: **2.4** per seed on 838 contacts; Arm B: **7.6** on 1,943.
 

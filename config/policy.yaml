@@ -165,8 +165,9 @@ rules:
   - name: PROMISE_ACTIVE
     basis: BUSINESS
     severity: 65
-    enabled: false
-    pending_session: 7
+    enabled: true
+    params:
+      suppresses: contacts_only
     rationale: >
       A customer who has made a dated promise to pay must not be chased before that date.
       Chasing through a live promise is the single fastest way to earn an opt-out.

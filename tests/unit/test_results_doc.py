@@ -60,10 +60,20 @@ def test_the_confidence_intervals_in_the_readme_are_in_the_generated_results():
 
 def test_the_readme_reports_the_rail_it_loses_on():
     """The card rail is the uncomfortable result. If it ever quietly disappears from
-    the README, this repo has stopped being the thing it claims to be."""
-    readme = README.read_text(encoding="utf-8")
+    the README, this repo has stopped being the thing it claims to be.
+
+    Read against the GENERATED file, not against a literal. An earlier version of
+    this test hardcoded the percentage and went red when the number legitimately
+    moved -- which trains you to edit the test, which is exactly how a test like this
+    stops protecting anything."""
+    readme = README.read_text(encoding="utf-8").replace("−", "-")
+    results = TARGET.read_text(encoding="utf-8")
+    row = next(l for l in results.splitlines() if "`card_subscription`" in l)
+    pct = re.search(r"\*\*(-\d+\.\d)%\*\*", row)
+    assert pct, f"the card row no longer reports a NEGATIVE lift: {row}"
+    assert f"{pct.group(1)}%" in readme, (
+        f"README does not report the card rail's {pct.group(1)}% loss")
     assert "card_subscription" in readme
-    assert "−45.4%" in readme or "-45.4%" in readme
     assert "24-hour cl.6(a) pre-transaction notice" in readme
 
 

@@ -20,7 +20,7 @@ $ RECOVERY_LLM=replay python -m recovery replay evt_10427 --explain
 evt_10427  cust_3391  "Vaayu Fitness"  Rs 4,999  method=upi_autopay
   propose  RETRY_DEBIT Rs 4,999   2026-09-01 20:40 IST      proposer=tier0.v3
 
-  policy   16 rules evaluated, 2 fired:
+  policy   17 rules evaluated, 2 fired:
     UPI_AUTOPAY_EXECUTION_WINDOW  MODIFY  sev 25  20:40 in blocked 17:00-21:30
                                   NPCI UPI circular OC-215 (as reported)
     PREDEBIT_NOTICE_NOT_MATURE    DENY    sev 88  notice 4h old, 24h required
@@ -63,14 +63,16 @@ Arm C (this system) against Arm B (Razorpay's documented behaviour, per rail), p
 
 | rail | lift | 95% CI on the delta (₹/seed) | seeds favouring C | sign test | contacts |
 |---|---:|---|---:|---:|---:|
-| `upi_autopay` | **+32.2%** | [+126,179, +161,921] | 30/30 | p=0.0000 | 0.76× |
-| `payment_link` | **+20.1%** | [+18,701, +34,039] | 27/30 | p=0.0000 | 0.23× |
-| `emandate` | **+17.3%** | [+24,803, +45,150] | 26/30 | p=0.0001 | 0.43× |
-| `card_subscription` | **−45.4%** | [−282,478, −248,743] | 0/30 | p=0.0000 | 0.29× |
-| **pooled** | **−4.3%** | [−86,557, −30,832] | 9/30 | p=0.0428 | 0.43× |
+| `upi_autopay` | **+41.4%** | [+155,632, +188,415] | 30/30 | p=0.0000 | 0.76× |
+| `payment_link` | **+21.4%** | [+18,836, +31,774] | 28/30 | p=0.0000 | 0.23× |
+| `emandate` | **+17.2%** | [+23,841, +44,552] | 25/30 | p=0.0003 | 0.45× |
+| `card_subscription` | **−45.2%** | [−264,066, −231,731] | 0/30 | p=0.0000 | 0.29× |
+| **pooled** | **−1.3%** | [−45,782, +12,638] | 14/30 | p=0.8555 | 0.43× |
 
 **Read the rails, not the pool.** Three rails win decisively on a quarter to three-quarters of
-the contacts. The card rail loses badly, and the reason is structural rather than a bug:
+the contacts. The pooled figure is a **statistical draw** — the interval spans zero and the sign
+test is p=0.86 — and a draw is what it should be called, not a small loss and certainly not a
+win. The card rail loses badly, and the reason is structural rather than a bug:
 
 > **Every compliant retry needs its own 24-hour cl.6(a) pre-transaction notice. Razorpay's
 > documented card ladder retries at T+0/T+1/T+2/T+3.** A notice that must mature for 24 hours,
@@ -90,14 +92,17 @@ before celebrating.
 
 Two more numbers worth having:
 
-- **Arm C causes 4.4× fewer opt-outs than Arm B in absolute terms** — 1.8 per seed on 831
-  contacts, against 8.0 on 1,943. Most of that is volume: C contacts 0.43× as often. Normalised
-  per contact it is still **1.9× lower** (0.22% vs 0.41%), which is the part attributable to the
-  gate rather than to restraint. Burning fewer customers for slightly less money is a trade a
+- **Arm C causes 3.2× fewer opt-outs than Arm B in absolute terms** — 2.4 per seed on 838
+  contacts, against 7.6 on 1,943. Most of that is volume: C contacts 0.43× as often. Normalised
+  per contact it is still **1.4× lower** (0.29% vs 0.39%), which is the part attributable to the
+  gate rather than to restraint. Burning fewer customers for the same money is a trade a
   merchant is allowed to want, and it is only visible because there is a control arm.
-- **Arm D — this exact agent with the gate removed — recovers +33.4% more than Arm C** (95% CI
-  [+421,914, +451,275] ₹/seed, 30/30 seeds) and commits **4,693 breaches of encoded policy rules
-  per seed**. That is the price of the gate, in my own units, measured rather than asserted.
+- **Arm D — this exact agent with the gate removed — recovers +31.7% more than Arm C** and
+  commits **6,029 breaches of encoded policy rules per seed**, broken out by rule in
+  [`docs/RESULTS.md`](docs/RESULTS.md). That is the price of the gate, in my own units, measured
+  rather than asserted.
+- **215 events per seed escalated to a human**, carrying **₹4,61,581** of at-risk revenue, and
+  **11 contacts per seed suppressed because the bank was down, not the customer.**
 
 ## 3. Architecture
 
@@ -206,7 +211,7 @@ is in [`docs/METRICS.md`](docs/METRICS.md).
 
 ## 7. The exception list, uncensored
 
-Arm C escalates **219 events per seed** to a human, carrying **₹4,69,967** of at-risk revenue.
+Arm C escalates **215 events per seed** to a human, carrying **₹4,61,581** of at-risk revenue.
 That is the AMBIGUOUS bucket: the four reasons Razorpay itself documents as ones where it *"may
 not have access to specific details regarding the failure reason, as customer banks typically do
 not provide such information."*

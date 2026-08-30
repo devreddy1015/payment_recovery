@@ -199,6 +199,10 @@ class Executor:
                 # and every debit-driven recovery vanishes from the table.
                 "method": method,
                 "source": "action",
+                # The RAW reply. Uninterpreted, deliberately: the executor records
+                # what came back, and `project_history` is the one place that turns
+                # it into a promise. Two parsers would be two sources of truth.
+                "reply_text": result.reply_text,
                 "detail": result.detail,
             },
         )

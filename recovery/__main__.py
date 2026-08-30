@@ -35,6 +35,15 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--limit", type=int, default=40)
     t.add_argument("--path", type=Path, default=None)
 
+    pa = sub.add_parser("parse", help="reply understanding")
+    pa.add_argument("--eval", action="store_true")
+    pa.add_argument("--corpus", type=Path, default=None)
+
+    sub.add_parser("demo-ladder",
+                   help="walk one customer up the intrusiveness ladder")
+
+    sub.add_parser("outreach", help="render Hinglish messages from real event slots")
+
     sub.add_parser("chaos-duplicate",
                    help="deliver the same webhook three times and prove one charge")
 
@@ -61,6 +70,18 @@ def main(argv: list[str] | None = None) -> int:
         from src.audit.replay import _log_path
         from src.ui.tail import tail
         return tail(a.path or _log_path(), follow=a.follow, limit=a.limit)
+
+    if a.cmd == "parse":
+        from src.eval.replies import run_eval as parse_eval
+        return parse_eval(a.corpus)
+
+    if a.cmd == "demo-ladder":
+        from src.ui.ladder import main as ladder
+        return ladder()
+
+    if a.cmd == "outreach":
+        from src.ui.outreach import main as outreach
+        return outreach()
 
     if a.cmd == "chaos-duplicate":
         from src.harness.duplicate_demo import main as dup

@@ -36,7 +36,7 @@ def test_the_frame_fits_eighty_columns():
 
 def test_the_ladder_is_exactly_the_two_rules_the_cold_open_shows():
     text = "\n".join(_frame())
-    assert "16 rules evaluated, 2 fired" in text
+    assert "17 rules evaluated, 2 fired" in text
     assert re.search(r"UPI_AUTOPAY_EXECUTION_WINDOW\s+MODIFY\s+sev 25\s+"
                      r"20:40 in blocked 17:00-21:30", text)
     assert re.search(r"PREDEBIT_NOTICE_NOT_MATURE\s+DENY\s+sev 88\s+"

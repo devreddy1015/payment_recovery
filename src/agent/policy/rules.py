@@ -20,6 +20,7 @@ from src.agent.policy.context import (
     next_instant_in,
     within,
 )
+from src.core.config import cal
 from src.core.enums import (
     ActionType,
     ErrorReason,
@@ -28,6 +29,7 @@ from src.core.enums import (
     ConsentBasis,
     ContractStatus,
     Decision,
+    Intent,
     MandateState,
     MessageCategory,
     PaymentMethod,
@@ -248,7 +250,6 @@ def card_retry_unavailable(ctx: RuleContext) -> RuleOutcome | None:
         return None
     if ctx.proposal.method is not PaymentMethod.CARD_SUBSCRIPTION:
         return None
-    from src.core.config import cal
     max_auth = int(cal("platform_behaviour.card_subscription_max_auth_attempts"))
     if ctx.event.auth_attempts < max_auth:
         return None
@@ -349,6 +350,42 @@ def _matching_downtime(ctx: RuleContext, severities: set[str]):
             if d.instrument.get(k) == v:
                 return d
     return None
+
+
+# --------------------------------------------------------------------------- #
+#  65  PROMISE_ACTIVE               BUSINESS
+# --------------------------------------------------------------------------- #
+
+def promise_active(ctx: RuleContext) -> RuleOutcome | None:
+    """A customer who has named a date must not be chased before it.
+
+    Chasing through a live promise is the single fastest way to earn an opt-out, and
+    an opt-out is absorbing -- so the cost of getting this wrong is not one lost
+    message, it is every future message to that customer, forever.
+
+    Suppresses OUTREACH only. A silent debit retry on the promised date is the whole
+    point of her having named one; blocking that too would turn a promise into a
+    payment freeze.
+
+    A promise with no resolvable date suppresses NOTHING. "I'll pay soon" is a
+    sentiment, not a commitment, and treating it as one would let a vague reply
+    silence a customer indefinitely.
+    """
+    if not ctx.is_contact:
+        return None
+    promise = ctx.history.promise
+    if promise is None or promise.intent is not Intent.PROMISE:
+        return None
+    if promise.promised_at is None:
+        return None
+    grace = timedelta(days=int(cal("promise.grace_days")))
+    until = promise.promised_at + grace
+    if ctx.at > until:
+        return None
+    return RuleOutcome(
+        Decision.DENY,
+        f"promised {promise.promised_at:%d %b} ({promise.resolver}); "
+        f"no contact until {until:%d %b}")
 
 
 # --------------------------------------------------------------------------- #
@@ -623,6 +660,7 @@ PREDICATES: Mapping[RuleName, Predicate] = {
     RuleName.RAZORPAY_RECURRING_LIMIT_15K: razorpay_recurring_limit_15k,
     RuleName.DISPUTE_HOLD: dispute_hold,
     RuleName.ISSUER_DOWN: issuer_down,
+    RuleName.PROMISE_ACTIVE: promise_active,
     RuleName.TCCCPR_TRANSACTIONAL_WINDOW: tcccpr_transactional_window,
     RuleName.LADDER_MONOTONE: ladder_monotone,
     RuleName.OUTREACH_BUDGET: outreach_budget,

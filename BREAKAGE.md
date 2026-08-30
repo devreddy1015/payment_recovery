@@ -236,3 +236,42 @@ templates at three variables absent recorded justification.
 repo removed a capability rather than merely re-timed one, and I nearly wrote the justification
 instead of deleting the variable. A template set that happened to satisfy the rule would not
 have demonstrated anything; one that had to be cut down does.
+
+## 2026-08-30 — PROMISE_ACTIVE had unit tests and no path to firing
+
+**Where:** `src/sim/spec.py`, found by `PROMISE_ACTIVE refusals: 0` after wiring the rule
+**What I expected:** some outreach suppressed because a customer had named a date.
+**What happened:** zero, in a whole run, with the rule enabled and every unit test green.
+**Why:** the world drew each reply from a pool keyed **only on the failure reason**. A customer
+told "your mandate is dead" could reply about their mandate and nothing else, so no reply in the
+entire world ever parsed as a promise. The rule was correct and unreachable — the same shape as
+the ISSUER_DOWN bug two sessions earlier, and I did not recognise it until I saw the zero.
+**Fix:** replies are drawn by INTENT first (promise / refusal / dispute / opt-out / unclear) and
+only then flavoured by reason, because what someone says when chased is largely independent of
+why the payment failed. 458 refusals in the next run.
+**What it cost:** 25 minutes.
+**What it changed about how I build:** twice now, a rule has passed every unit test while being
+structurally unreachable in the world. Unit tests prove a predicate is *correct*; only a
+whole-run assertion proves it is *reachable*. Both ISSUER_DOWN and PROMISE_ACTIVE now have one.
+
+## 2026-08-30 — the promise-kept rate came out at 0.03 against a calibrated 0.58
+
+**Where:** `src/sim/world.py::_contact`
+**What happened:** with promises finally firing, the observed promise-kept rate was 0.03. The
+calibration says 0.58.
+**Why:** the world drew the REPLY and the CONVERSION independently. A customer could be modelled
+as saying "kal kar dunga" on a contact that did not convert, so the promise was recorded and the
+payment never scheduled. Most promise-replies were attached to non-engaging customers.
+**Fix:** engagement comes first and the reply IS the engagement. A customer who does not engage
+sends no reply at all; one who does sends theirs, and what happens next depends on what she
+said — a promise pays on the named date iff `promise_kept`, a refusal or dispute pays nothing.
+Observed rates then landed at 0.70 / 0.57 / 0.42 across arms, around the calibrated 0.58.
+**What it cost:** 20 minutes.
+**What it changed about how I build:** a calibrated parameter is also an ASSERTION about the
+world, and comparing the observed rate to it is free. Every ground-truth rate in
+`calibration.yaml` should have a test that the world actually produces it; two of them did not.
+**Side effect worth stating plainly:** this fix moved Arm C from -4.3% pooled to -1.3%, and UPI
+AutoPay from +32.2% to +41.4%. I did not go looking for it — I went looking for why a metric
+disagreed with its own calibration — but the numbers in the README moved because of it, and the
+generated `docs/RESULTS.md` plus the two tests that diff the README against it are what made
+that visible rather than silent.

@@ -23,6 +23,7 @@ from src.core.enums import (
     PaymentMethod,
     RecordType,
 )
+from src.agent.lang.parse import parse as parse_reply
 from src.core.types import (
     AuditRecord,
     ContactRecord,
@@ -32,6 +33,7 @@ from src.core.types import (
     EventHistory,
     EventId,
     Money,
+    PromiseToPay,
     ensure_ist,
 )
 
@@ -53,6 +55,7 @@ def project_history(
     dispute_open = False
     last_notice: datetime | None = None
     last_txn: datetime | None = None
+    promise: PromiseToPay | None = None
 
     for rec in log:
         p = rec.payload
@@ -90,6 +93,16 @@ def project_history(
             elif outcome is Outcome.RECOVERED:
                 ts = ensure_ist(rec.logical_ts)
                 last_txn = ts if last_txn is None else max(last_txn, ts)
+            if p.get("reply_text"):
+                # The fold is where "what happened" becomes "what the policy engine
+                # knows", and a free-text reply is only knowledge once parsed. Parsing
+                # here rather than at write time means a parser improvement re-reads
+                # history correctly instead of leaving old records misunderstood.
+                parsed = parse_reply(
+                    str(p["reply_text"]), event_id=EventId(rec.event_id),
+                    customer_id=customer_id, message_at=ensure_ist(rec.logical_ts))
+                if promise is None or parsed.promise.message_at >= promise.message_at:
+                    promise = parsed.promise
 
         elif rec.record_type is RecordType.EVENT_OBSERVED:
             if p.get("kind") == "downtime":
@@ -111,6 +124,6 @@ def project_history(
         debits=tuple(sorted(debits, key=lambda d: (d.at, d.event_id))),
         executed_keys=frozenset(keys),
         opt_out_at=opt_out_at, dispute_open=dispute_open,
-        last_pre_debit_notice_at=last_notice,
+        last_pre_debit_notice_at=last_notice, promise=promise,
         downtimes=tuple(downtimes), last_transaction_at=last_txn,
     )

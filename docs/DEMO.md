@@ -31,7 +31,7 @@ evt_10427  cust_3391  sub_88213  "Vaayu Fitness"  Rs 4,999  method=upi_autopay
   prior    p(recover | retry today) = 0.71   calibration.yaml:34  [source: url]
   propose  RETRY_DEBIT Rs 4,999   today 20:40 IST      proposer=tier0.v3
 
-  policy   16 rules evaluated, 2 fired:
+  policy   17 rules evaluated, 2 fired:
     UPI_AUTOPAY_EXECUTION_WINDOW  MODIFY  sev 25  20:40 in blocked 17:00-21:30
                                   NPCI UPI OC-215, 21 May 2025 (as reported)
     PREDEBIT_NOTICE_NOT_MATURE    DENY    sev 88  notice 4h old, 24h required

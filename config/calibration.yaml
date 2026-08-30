@@ -205,3 +205,26 @@ tier0:
   escalate_after_days:
     value: 4
     source: "BUSINESS DEFAULT, NOT DOCUMENTED -- minimum age before the intrusiveness ladder steps up a rung; sits above the 3-day COOLDOWN_ACTIVE so the two cannot fight."
+
+promise:
+  grace_days:
+    value: 1
+    source: "BUSINESS DEFAULT, NOT DOCUMENTED -- a stated promise-to-pay suppresses outreach until the promised date PLUS this grace. Chasing on the morning of the date a customer named is the fastest way to earn an opt-out."
+  max_horizon_days:
+    value: 30
+    source: "BUSINESS DEFAULT, NOT DOCUMENTED -- a resolved promise date further out than this is treated as UNCLEAR rather than honoured, so 'agle saal' cannot silently suppress a customer for a year."
+
+reply_intent:
+  # What a contacted customer who replies actually SAYS. Previously the world drew a
+  # reply from a pool keyed only on the failure reason, so a customer told "your
+  # mandate is dead" could only ever reply with a statement about their mandate and
+  # never with "kal kar dunga". PROMISE_ACTIVE was therefore unreachable in a whole
+  # run -- a rule with passing unit tests and no path to firing.
+  intent_mix:
+    value:
+      PROMISE: 0.42
+      UNCLEAR: 0.30
+      REFUSAL: 0.13
+      DISPUTE: 0.10
+      OPT_OUT: 0.05
+    source: "ASSUMPTION -- the mix of what a replying customer says. Direction is defensible (most people who bother to reply to a payment request say they will pay); the weights are mine and the parser's accuracy is NOT measured against them -- see src/eval/replies.py, which measures against a hand-labelled corpus or refuses to report."

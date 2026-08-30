@@ -236,14 +236,38 @@ class WorldRuntime:
         p = (cs.case.truth.response_propensity
              * float(self._channel_eff.get(action.channel.value, 0.0))
              * math.exp(-days_since / self._decay_days))
+
+        # ENGAGEMENT first, then content. A customer who does not engage sends no
+        # reply at all -- silence. Drawing the reply and the payment independently,
+        # which is what this did until Session 7, let a customer say "kal kar dunga"
+        # and then be modelled as never having engaged, so the observed promise-kept
+        # rate came out at 0.03 against a calibrated 0.58. The reply IS the
+        # engagement; what happens next depends on what she said.
         if rng.random() >= p:
-            return ActionResult(delivered=True, reply_text=cs.case.truth.reply_text,
-                                detail="delivered, no conversion")
+            return ActionResult(delivered=True, detail="delivered, no engagement")
 
         if cs.case.truth.true_reason is FailureReason.MANDATE_PAUSED:
             cs.mandate_resumed = True
             cs.mandate_state = MandateState.ACTIVE
+
+        reply, intent = cs.case.truth.reply_text, cs.case.truth.reply_intent
+        if intent in ("REFUSAL", "DISPUTE", "OPT_OUT"):
+            return ActionResult(delivered=True, reply_text=reply,
+                                detail=f"engaged, {intent.lower()}")
+
+        # A customer who named a date pays ON that date, or not at all. Modelling a
+        # broken promise as "pays a bit later anyway" would make the promise-kept
+        # rate unmeasurable and would quietly reward chasing through a promise.
+        offset = cs.case.truth.promise_offset_days
+        if offset is not None:
+            if not cs.case.truth.promise_kept:
+                return ActionResult(delivered=True, reply_text=reply,
+                                    detail="promised, will not honour it")
+            cs.pending_pay_day = day + offset
+            return ActionResult(delivered=True, reply_text=reply,
+                                detail=f"promised, pays in {offset}d")
+
         lag = self._lags[rng.randrange(len(self._lags))]
         cs.pending_pay_day = day + lag
-        return ActionResult(delivered=True, reply_text=cs.case.truth.reply_text,
+        return ActionResult(delivered=True, reply_text=reply,
                             detail=f"converted, pays in {lag}d")

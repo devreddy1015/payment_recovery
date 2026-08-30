@@ -24,6 +24,9 @@ GROUND_TRUTH_FIELDS: tuple[str, ...] = (
     "response_propensity",
     "reply_text",
     "will_opt_out",
+    "promise_offset_days",
+    "promise_kept",
+    "reply_intent",
     "p_debit_success",
     "p_contact_converts",
 )
@@ -53,6 +56,14 @@ class CaseTruth:
     reply_text: str
     #: Whether this customer would revoke consent if contacted once too often.
     will_opt_out: bool
+    #: When the reply is a promise: how many days out the customer MEANT, and whether
+    #: they would honour it. The agent has to recover the first from the text and can
+    #: never see the second.
+    promise_offset_days: int | None = None
+    promise_kept: bool = False
+    #: What the customer MEANS by their reply. The agent must recover this from the
+    #: text; it is never on any schema the agent receives.
+    reply_intent: str = ""
 
     #: Set when the failure is an outage rather than the customer's doing.
     issuer: str = ""

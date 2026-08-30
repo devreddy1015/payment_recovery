@@ -30,7 +30,7 @@ clothes of law. The schema forbids it and `src/core/config.py` raises on it.
 | `RAZORPAY_RECURRING_LIMIT_15K` | 78 | PLATFORM | https://razorpay.com/docs/payments/subscriptions/settings/ | - | - | none | PRIMARY | on |
 | `DISPUTE_HOLD` | 76 | BUSINESS | - | - | - | none | - | on |
 | `ISSUER_DOWN` | 70 | PLATFORM | https://razorpay.com/docs/webhooks/payloads/payments/#payment-downtime | - | - | none | PRIMARY | on |
-| `PROMISE_ACTIVE` | 65 | BUSINESS | - | - | - | none | - | **off** |
+| `PROMISE_ACTIVE` | 65 | BUSINESS | - | - | - | none | - | on |
 | `TCCCPR_TRANSACTIONAL_WINDOW` | 60 | REGULATORY | TCCCPR 2018 | cl.(bt) | 2018-07-19 | sender | - | on |
 | `LADDER_MONOTONE` | 55 | BUSINESS | - | - | - | none | - | on |
 | `OUTREACH_BUDGET` | 50 | BUSINESS | - | - | - | none | - | on |
@@ -111,7 +111,7 @@ Opened by payment.dispute.created / .under_review / .action_required; released o
 
 The Payment Downtime API plus payment.downtime.started/.updated/.resolved, with per-instrument granularity (bank, issuer, network, psp incl. bhim, vpa_handle, card_type, flow). bank_technical_error PLUS an active high-severity downtime for that issuer means SUPPRESS contact and do NOT consume an attempt. No generic dunning tool has this.
 
-### `PROMISE_ACTIVE` — severity 65, BUSINESS  *(predicate lands in Session 7)*
+### `PROMISE_ACTIVE` — severity 65, BUSINESS
 
 **No citation, by schema.** This is our own default.
 

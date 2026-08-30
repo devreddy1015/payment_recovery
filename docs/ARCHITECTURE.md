@@ -38,7 +38,7 @@ The shape of the thing, and the four boundaries a machine enforces.
                        ▼                              │
   ┌────────────────────────────────────────────┐      │
   │ M4  POLICY ENGINE       src/agent/policy/  │      │
-  │     PURE · 16 rules · basis · citation ·   │      │
+  │     PURE · 17 rules · basis · citation ·   │      │
   │     clause · effective_date · binds ·      │      │
   │     integer severity (tested total order)  │      │
   │     ALLOW / MODIFY(full replacement) / DENY│      │
@@ -85,7 +85,7 @@ A grep is not a proof, and a panel knows it.
 | M1 | `src/core/` | Frozen dataclasses, closed enums. `Money = NewType("Money", int)` in **paise**. Tz-aware `datetime` only, `Asia/Kolkata`. Zero internal dependencies. |
 | M2 | `src/sim/` | The world, and the ground truth the agent never sees. |
 | M3 | `src/harness/` | The only clock and the only RNG. The day loop. The arm registry. Metrics. |
-| M4 | `src/agent/policy/` | `decide_policy()` — pure. 16 rules, integer severity total order, MODIFY to a fixed point. |
+| M4 | `src/agent/policy/` | `decide_policy()` — pure. 17 rules, integer severity total order, MODIFY to a fixed point. |
 | M5 | `src/agent/exec/`, `src/audit/` | The only actuator. Idempotency, fsync'd append-only JSONL, the `project_history` fold, `replay --explain`. |
 | M6 | `src/agent/tier0/` | 4-tuple classifier, bounded proposal generator, payday scheduler. |
 | M7 | `src/agent/diagnose/` | **Documented stub.** Protocol + deterministic passthrough. See `docs/DECISIONS.md` D1. |

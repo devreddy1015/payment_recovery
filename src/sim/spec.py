@@ -62,7 +62,54 @@ _INSTRUMENT_KEY: Mapping[PaymentMethod, str] = {
     PaymentMethod.PAYMENT_LINK: "bank",
 }
 
-# Romanised Hinglish. Session 7 (M8B) parses these; nothing reads them before then.
+# Romanised Hinglish, drawn by INTENT and then flavoured by reason.
+#
+# The intent pool is what a replying customer actually says, and it is independent of
+# why the payment failed: someone told their mandate is dead still replies "kal kar
+# dunga". Keying replies only on the reason -- which this did until Session 7 -- meant
+# no reply in a whole run ever parsed as a promise, so PROMISE_ACTIVE had unit tests
+# and no path to firing. See BREAKAGE.md.
+#: The offset each PROMISE phrase means, in days. Ground truth: the agent must
+#: recover this from the text, and the world never tells it.
+PROMISE_OFFSETS: Mapping[str, int] = {
+    "kal kar dunga pakka": 1,
+    "parso pay kar dunga": 2,
+    "do din mein kar deta hoon": 2,
+    "agle hafte kar dunga": 7,
+    "5 din mein kar dunga": 5,
+}
+
+_BY_INTENT: Mapping[str, tuple[str, ...]] = {
+    # RELATIVE phrases only, each paired below with the offset the customer MEANT.
+    # Absolute phrases ("3 tarikh", "salary ke baad") are deliberately absent: the
+    # world would have to resolve them against the message date to know what it meant,
+    # and that is the parser's job. The world reproducing the parser would make the
+    # end-to-end agreement between them circular. Those phrases are exercised in
+    # tests/unit/test_parse.py, where the message date is explicit.
+    "PROMISE": tuple(t for t, _ in (
+        ("kal kar dunga pakka", 1),
+        ("parso pay kar dunga", 2),
+        ("do din mein kar deta hoon", 2),
+        ("agle hafte kar dunga", 7),
+        ("5 din mein kar dunga", 5),
+    )),
+    "REFUSAL": (
+        "subscription cancel kar do",
+        "mujhe ab nahi chahiye",
+        "nahi karunga, band kar do",
+    ),
+    "DISPUTE": (
+        "maine to kar diya tha, paisa kat gaya",
+        "ye charge galat hai",
+        "double charge ho gaya, refund karo",
+    ),
+    "OPT_OUT": (
+        "STOP. mujhe message mat bhejo",
+        "message band karo, pareshan mat karo",
+    ),
+}
+
+#: Reason-flavoured, informational replies. These are the UNCLEAR bucket.
 _REPLIES: Mapping[FailureReason, tuple[str, ...]] = {
     FailureReason.INSUFFICIENT_FUNDS: (
         "salary aane ke baad kar dunga, 3 tarikh tak",
@@ -247,6 +294,8 @@ def _generate_cases(
     org_mult = cal("organic_recovery_shape.reason_multiplier")
     opt_out_rate = float(cal("reply.opt_out_rate_per_contact"))
     reply_rate = float(cal("reply.reply_rate"))
+    intent_mix = cal("reply_intent.intent_mix")
+    promise_kept_rate = float(cal("reply.promise_kept_rate"))
     payday_day = int(cal("payday.day_of_month"))
     payday_window = int(cal("payday.window_days"))
 
@@ -348,13 +397,21 @@ def _generate_cases(
                 _weibull_day(rng, shape, org_window)
                 if rng.random() < min(0.95, base_rate * mult) else None
             )
-            replies = _REPLIES[reason]
+            reply_text, promise_offset, promise_kept, reply_intent = "", None, False, ""
+            if rng.random() < reply_rate:
+                intent = reply_intent = _pick(rng, intent_mix)
+                pool = (_REPLIES[reason] if intent == "UNCLEAR"
+                        else _BY_INTENT[intent])
+                reply_text = pool[rng.randrange(len(pool))]
+                if intent == "PROMISE":
+                    promise_offset = PROMISE_OFFSETS[reply_text]
+                    promise_kept = rng.random() < promise_kept_rate
             cases.append(Case(day=day, event=event, truth=CaseTruth(
                 event_id=eid, customer_id=cid, method=method, true_reason=reason,
                 organic_recovery_day=organic_day,
                 response_propensity=_propensity(reason, payday),
-                reply_text=(replies[rng.randrange(len(replies))]
-                            if rng.random() < reply_rate else ""),
+                reply_text=reply_text, promise_offset_days=promise_offset,
+                promise_kept=promise_kept, reply_intent=reply_intent,
                 will_opt_out=rng.random() < opt_out_rate * 3,
                 issuer=issuer, payday_aligned=payday, amount_paise=paise,
                 occurred_at=occurred,

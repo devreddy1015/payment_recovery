@@ -1,0 +1,34 @@
+{
+  "entity": "event",
+  "account_id": "acc_ControlArmDemo",
+  "event": "payment.failed",
+  "contains": [
+    "payment"
+  ],
+  "created_at": 1788158400,
+  "payload": {
+    "payment": {
+      "entity": {
+        "id": "pay_QxK5ambig05",
+        "entity": "payment",
+        "amount": 94600,
+        "currency": "INR",
+        "status": "failed",
+        "order_id": "order_QxK5ambig05",
+        "method": "card",
+        "captured": false,
+        "created_at": 1788158400,
+        "error_code": "BAD_REQUEST_ERROR",
+        "error_description": "Payment processing failed due to an error at the bank.",
+        "error_source": "customer",
+        "error_step": "payment_authentication",
+        "error_reason": "payment_failed",
+        "notes": {
+          "merchant_name": "Kadak Coffee Club",
+          "customer_id": "cust_2210"
+        },
+        "subscription_id": "sub_KadakCoffee05"
+      }
+    }
+  }
+}

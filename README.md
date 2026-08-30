@@ -294,6 +294,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 make prove                          # the guarantee table, live -- 9/9 green
 make eval ARMS=A,B,C,D SEEDS=30     # the rupee table, per arm per rail  (~22s)
+make cases                          # 7 real webhooks in, 7 decision chains out
+make try CASE=04_issuer_down        # one of them, on its own
 make explain                        # the cold-open rule ladder, from the real engine
 make outreach                       # five Hinglish messages from real event slots
 make outreach-adversarial           # a promotional token flips ALLOW to DENY
@@ -306,6 +308,33 @@ make sweep                          # lift degrades under attack, violations sta
 make report                         # out/report.html, self-contained  (~4 min)
 make test                           # everything
 ```
+
+### Point it at your own payload
+
+```bash
+cat my_webhook.json | .venv/bin/python -m recovery try --event -
+```
+
+`recovery try` takes a raw Razorpay-shaped `payment.failed` body and prints every stage between
+the bytes and the action: ingest, the tier-0 four-tuple, the proposal, all 17 rules with the two
+or three that fired and their citations, the verdict, and what the executor did or refused to do.
+
+Two things it says out loud on every frame, because both would otherwise be assumed:
+
+- **A webhook carries no consent, no DND preference and none of our own history.** Those default
+  to the most permissive lawful position and the frame prints which defaults it used, so any
+  DENY you see was earned by the payload. `--context` replaces them — that is the whole of the
+  difference between an ALLOW and a DENY in
+  [`06_inferred_consent_lapsed`](tests/fixtures/cases/06_inferred_consent_lapsed.context.json).
+- **The port is a dry run and nothing leaves the machine.** The command tells you what the system
+  *decides*; it cannot tell you whether the customer pays. That number only exists against a
+  counterfactual, which is what `make eval` is for.
+
+`now` defaults to the webhook's own `created_at`, so a case file gives the same frame forever —
+no wall clock enters the command. The seven cases in
+[`tests/fixtures/cases/`](tests/fixtures/cases/) cover ALLOW, MODIFY and DENY, and each one is
+pinned by [`tests/unit/test_try_frame.py`](tests/unit/test_try_frame.py): the demo surface is
+tested, not just shown.
 
 Every run at the same seed produces the same numbers: the harness owns the only clock and the
 only RNG, Hypothesis runs a derandomised `ci` profile at 500 examples, and there is a test

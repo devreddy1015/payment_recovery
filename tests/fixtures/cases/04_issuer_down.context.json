@@ -1,0 +1,17 @@
+{
+  "_comment": "A payment.downtime.started for the same instrument is open at the decision instant. The contact is suppressed because the BANK failed, not the customer -- chasing her for an outage is the behaviour this rule exists to stop.",
+  "history": {
+    "downtimes": [
+      {
+        "downtime_id": "down_HDFC_04",
+        "method": "upi_autopay",
+        "severity": "high",
+        "status": "started",
+        "instrument": {
+          "bank": "HDFC"
+        },
+        "started_at": "2026-08-31T09:10:00+05:30"
+      }
+    ]
+  }
+}

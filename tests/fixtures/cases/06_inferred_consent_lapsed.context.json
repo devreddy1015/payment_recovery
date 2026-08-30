@@ -1,0 +1,9 @@
+{
+  "_comment": "The trap this case exists to defuse: FULLY_BLOCKED alone does NOT deny. Post-Feb-2025 it blocks promotional and explicit-consent service messages, but TRAI's explanatory memorandum para 39 names EMI reminders and balance alerts as service messages resting on INFERRED consent, valid for the duration of the contract. So this customer is fully blocked AND still contactable -- until the contract is discharged, at which point DPDP s.7(a) inferred consent lapses with it and the same message is denied. Set contract_status to SUBSISTING and watch it flip back to ALLOW.",
+  "customer": {
+    "name": "Tarang",
+    "consent_basis": "INFERRED",
+    "preference_status": "FULLY_BLOCKED",
+    "contract_status": "DISCHARGED"
+  }
+}

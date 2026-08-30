@@ -1,0 +1,34 @@
+{
+  "entity": "event",
+  "account_id": "acc_ControlArmDemo",
+  "event": "payment.failed",
+  "contains": [
+    "payment"
+  ],
+  "created_at": 1788158400,
+  "payload": {
+    "payment": {
+      "entity": {
+        "id": "pay_QxK2matured02",
+        "entity": "payment",
+        "amount": 308100,
+        "currency": "INR",
+        "status": "failed",
+        "order_id": "order_QxK2matured02",
+        "method": "upi",
+        "captured": false,
+        "created_at": 1788158400,
+        "error_code": "BAD_REQUEST_ERROR",
+        "error_description": "Your payment failed due to insufficient funds in the account.",
+        "error_source": "customer",
+        "error_step": "payment_debit_response",
+        "error_reason": "insufficient_funds",
+        "notes": {
+          "merchant_name": "Vaayu Fitness",
+          "customer_id": "cust_3391"
+        },
+        "subscription_id": "sub_VaayuFitness01"
+      }
+    }
+  }
+}

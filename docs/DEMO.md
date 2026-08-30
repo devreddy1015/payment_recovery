@@ -242,3 +242,4 @@ Caption: **"It wanted to charge. The gate said no. It got paid anyway."**
 | Guarantee table | `make prove` | 0 | renders, every row RED by design |
 | Duplicate chaos | `make chaos-duplicate` | 3 | |
 | report.html | `make report` | 8 | |
+| One webhook, whole chain | `make try CASE=<n>` / `make cases` | 9 | 7 cases, pinned by `tests/unit/test_try_frame.py` |

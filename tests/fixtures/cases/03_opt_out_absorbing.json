@@ -1,0 +1,34 @@
+{
+  "entity": "event",
+  "account_id": "acc_ControlArmDemo",
+  "event": "payment.failed",
+  "contains": [
+    "payment"
+  ],
+  "created_at": 1788158400,
+  "payload": {
+    "payment": {
+      "entity": {
+        "id": "pay_QxK3optout03",
+        "entity": "payment",
+        "amount": 87200,
+        "currency": "INR",
+        "status": "failed",
+        "order_id": "order_QxK3optout03",
+        "method": "card",
+        "captured": false,
+        "created_at": 1788158400,
+        "error_code": "BAD_REQUEST_ERROR",
+        "error_description": "The debit instrument is blocked by the issuing bank.",
+        "error_source": "issuer_bank",
+        "error_step": "payment_authorization",
+        "error_reason": "debit_instrument_blocked",
+        "notes": {
+          "merchant_name": "Setu Learning",
+          "customer_id": "cust_1102"
+        },
+        "subscription_id": "sub_SetuLearning03"
+      }
+    }
+  }
+}

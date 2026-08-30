@@ -2,7 +2,7 @@ PY := .venv/bin/python
 SEEDS ?= 30
 ARMS  ?= A,B
 
-.PHONY: help test prove eval demo demo-frame demo-live report chaos check-glyphs refresh-cache lint regdoc explain chaos-duplicate run tail replay results demo-hinglish replay-first outreach outreach-adversarial demo-ladder parse-eval sweep
+.PHONY: help test prove eval demo demo-frame demo-live report chaos check-glyphs refresh-cache lint regdoc explain chaos-duplicate run tail replay results demo-hinglish replay-first outreach outreach-adversarial demo-ladder parse-eval sweep try cases
 
 help:
 	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | column -t -s "$$(printf '\t')"
@@ -42,6 +42,18 @@ report:          ## build out/report.html from real runs (~4 min: headline + swe
 
 chaos:           ## injected-fault suite; asserts the SAFE state, not the absence of exceptions
 	$(PY) -m pytest tests/chaos -q
+
+try:             ## one raw webhook in, the whole chain out  (make try CASE=04_issuer_down)
+	@$(PY) -m recovery try --event tests/fixtures/cases/$(or $(CASE),01_insufficient_funds_upi).json \
+	  $(shell test -f tests/fixtures/cases/$(or $(CASE),01_insufficient_funds_upi).context.json \
+	    && echo --context tests/fixtures/cases/$(or $(CASE),01_insufficient_funds_upi).context.json)
+
+cases:           ## every case in the pack, back to back
+	@for c in tests/fixtures/cases/[0-9]*.json; do \
+	  case "$$c" in *.context.json) continue;; esac; \
+	  b=$${c%.json}; \
+	  $(PY) -m recovery try --event $$c $$(test -f $$b.context.json && echo --context $$b.context.json); \
+	done
 
 chaos-duplicate: ## the same webhook three times -> one charge, duplicates logged
 	@$(PY) -m recovery chaos-duplicate

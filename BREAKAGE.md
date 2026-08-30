@@ -319,3 +319,87 @@ to fire immediately now waits a day and sometimes loses the race to organic reco
 **What it changed about how I build:** "schedule" and "execute" were the same verb in this
 codebase and I had not noticed, because until Session 8 nothing checked the log for temporal
 coherence. A MODIFY that reschedules is only honest if something actually waits.
+
+## 2026-08-31 — `make report` was red and no test could have caught it
+
+**Where:** `src/eval/report.py:33`, `LABEL`
+**What happened:** `make report` died with `KeyError: <Arm.B_PRIME: 'B_PRIME'>`. Every other
+target was green, `make prove` was 9/9, and the whole suite passed.
+**Why:** Session 8 added Arm B′ to `src/eval/headline.py::ARMS`. `report.py` iterates that tuple
+to build its per-arm table and looks each arm up in a `LABEL` dict it keeps privately. The dict
+did not get the new arm. `headline.py` has its OWN `labels` dict, which did — so
+`docs/RESULTS.md` regenerated fine and the failure lived only in the one target nothing tests.
+**Fix:** `LABEL` gains B′, and a new `DISPLAY` tuple fixes reading order (B′ next to B, not last
+where the run order puts it, because its contact budget is Arm C's realised one at the same
+seed). `tests/unit/test_report_arms.py` asserts `set(DISPLAY) == set(ARMS)` in both directions,
+so an arm added and not displayed now fails as loudly as one displayed and not run.
+**Why the tests missed it:** the report takes ~4 minutes and builds off a 30-seed headline plus a
+crossover sweep, so it is not in the suite, and I had been treating "the committed
+`docs/report.html` opens" as evidence the target worked. It was evidence that it *had* worked, in
+August, at the commit that produced it. A build artifact carries no signal about the code that
+would rebuild it.
+**What it cost:** 5 minutes to fix, one day of the target being silently broken.
+**What it changed about how I build:** two label maps for one set of arms is the actual defect;
+the KeyError is a symptom. The test I wrote asserts set-equality rather than merging the maps,
+which is the cheaper half of the fix — merging them is still owed.
+
+## 2026-08-31 — the repo could emit a Razorpay envelope and could not read one
+
+**Where:** `src/sim/envelopes.py` → nothing
+**What happened:** building `recovery try`, I went looking for the parser that turns a
+`payment.failed` body into a `FailureEvent` and there wasn't one. `envelopes.py` builds
+byte-shaped Razorpay envelopes; `src/sim/spec.py` constructs `FailureEvent` objects directly and
+hands those to the harness. The emitter's output was never fed to anything.
+**Why:** the simulator and the agent were built against the same *dataclass*, so the envelope was
+only ever a claim about shape — carefully researched, correct as far as I can tell, and unexercised.
+`src/audit/webhook.py` verifies the HMAC over the raw body and then the raw body goes nowhere.
+**Fix:** `src/audit/ingest.py`, and `tests/unit/test_ingest.py` parses the emitter's own output
+back for all seven modelled reasons. It lives under `src/audit/` and not `src/ui/` because
+`src.audit` is inside the I9 firewall's forbidden-import set, so a parser that reached for ground
+truth fails a test instead of passing review.
+**What it cost:** 25 minutes, and it found one real thing: `method` is Razorpay's vocabulary, not
+our rail. `upi` is UPI AutoPay when the payment recurs and a one-off collect when it does not.
+A parser keyed on the string alone would have filed every UPI collect on the AutoPay rail and
+given it AutoPay's debit windows.
+**What it changed about how I build:** "we modelled the real payload shape" was, until today, a
+claim with no consumer. I had read the docs properly and then never closed the loop, which is a
+subtler failure than getting the shape wrong — nothing was false, and nothing was checked.
+
+## 2026-08-31 — two rules I built cases for cannot fire on a tier-0 proposal
+
+**Where:** `tests/fixtures/cases/`, building the case pack
+**What happened:** I wrote a case meant to show `PREDEBIT_NOTICE_NOT_MATURE`, and it came back
+ALLOW. Same for `TCCCPR_BLOCKED_PREFERENCE` with a FULLY_BLOCKED customer.
+**Why:** both times the proposer is already correct. `propose()` will not emit a `RETRY_DEBIT`
+until the cl.6(a) notice has matured — it emits the notice instead — so the gate never sees the
+proposal that rule exists to deny. And FULLY_BLOCKED does not block service-under-inferred
+consent (TRAI memorandum para 39), while tier 0 only ever proposes `SERVICE_INFERRED`; the deny
+needs the *contract* to be discharged, which lapses inferred consent under DPDP s.7(a).
+**Fix:** case 06 became the discharge case, which fires for the right reason. The notice case
+stays where it belongs — `tests/fixtures/aggressive_retry.json`, a hand-written proposal, which
+is exactly why `recovery explain` takes a proposal and not an event.
+**What it cost:** 15 minutes, and the two rules are still only reachable by a proposal tier 0
+would not make. That is a defensible design (defence in depth: the gate does not assume a correct
+proposer) but it means the case pack cannot demonstrate them, and I would rather say that than
+hand-write a proposal into a file called "a real webhook".
+**What it changed about how I build:** I had assumed every encoded rule was demonstrable from an
+event. Two are only demonstrable from an adversarial proposer, and the honest place to say so is
+here rather than in a README bullet claiming coverage the pack does not have.
+
+## 2026-08-31 — the AST clock test caught `fromtimestamp`, which I thought was safe
+
+**Where:** `src/audit/ingest.py:90`
+**What happened:** the new envelope parser turned Razorpay's epoch-seconds `created_at` into a
+datetime with `datetime.fromtimestamp(int(raw), tz=IST)`. Every new test passed;
+`tests/arch/test_no_wall_clock.py` failed the whole suite.
+**Why:** the arch test bans `fromtimestamp` alongside `now`, `today` and `utcnow`, and it is
+right to. My call passed an explicit `tz=`, so *that* call was deterministic — but the no-tz form
+silently reads the host's local zone, and the test cannot tell the two apart without becoming a
+test about keyword arguments.
+**Fix:** epoch arithmetic instead — `datetime(1970,1,1,tzinfo=utc) + timedelta(seconds=ts)`, then
+`.astimezone(IST)`. Needs no exemption.
+**What it cost:** 5 minutes.
+**What it changed about how I build:** my first instinct was to relax the test to allow the safe
+spelling. That would have traded a blanket guarantee for a conditional one, in exchange for
+saving one line — and the next person to write `fromtimestamp` would not have been passing a tz.
+The rule is worth more than the line.

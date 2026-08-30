@@ -121,15 +121,50 @@ def load_case(path: Path) -> tuple[ActionProposal, FailureEvent, Customer, Event
     return proposal, event, customer, history, now
 
 
-def render(verdict: PolicyVerdict, proposal: ActionProposal, event: FailureEvent,
-           console: Console) -> None:
-    console.print(Text(f"{event.event_id}  {event.customer_id}  "
-                       f'"{event.merchant_name}"  {rupees_short(event.amount_paise)}  '
-                       f"method={event.method.value}", style="bold"))
-    console.print(f"  propose  {proposal.action_type.value} "
-                  f"{rupees_short(proposal.amount_paise)}   "
-                  f"{proposal.scheduled_at:%Y-%m-%d %H:%M} IST"
-                  f"      proposer={proposal.proposer}")
+def render_header(event: FailureEvent, console: Console) -> None:
+    head = (f"{event.event_id}  {event.customer_id}  "
+            f'"{event.merchant_name}"  {rupees_short(event.amount_paise)}')
+    tail = f"method={event.method.value}"
+    # A real merchant name is longer than a fixture one and pushes this past 80.
+    if len(head) + 2 + len(tail) <= WIDTH:
+        console.print(Text(f"{head}  {tail}", style="bold"))
+    else:
+        console.print(Text(head, style="bold"))
+        console.print(Text(tail, style="bold"))
+
+
+def _split_detail(detail: str, first: int = 30, cont: int = 46) -> tuple[str, list[str]]:
+    """The rule detail shares its line with the rule name, the decision and the
+    severity, which leaves it 30 columns. Everything past that moves down."""
+    words, lines, cur, width = detail.split(), [], "", first
+    for w in words:
+        if cur and len(cur) + 1 + len(w) > width:
+            lines.append(cur)
+            cur, width = w, cont
+        else:
+            cur = f"{cur} {w}".strip()
+    if cur:
+        lines.append(cur)
+    return (lines[0] if lines else ""), lines[1:]
+
+
+def render_policy(verdict: PolicyVerdict, proposal: ActionProposal,
+                  console: Console) -> None:
+    """The ladder alone, with no event header. `recovery try` prints one header and
+    then several of these, because tier 0 can propose more than one action for a
+    single failure -- and two renderers would drift within a session."""
+    head = (f"  propose  {proposal.action_type.value} "
+            f"{rupees_short(proposal.amount_paise)}   "
+            f"{proposal.scheduled_at:%Y-%m-%d %H:%M} IST")
+    tail = f"proposer={proposal.proposer}"
+    # `SEND_PRE_DEBIT_NOTICE` is nine characters longer than `RETRY_DEBIT` and pushes
+    # this line past the protected 80. The proposer moves down rather than wrapping:
+    # a soft-wrapped frame in a demo reads as a frame nobody looked at.
+    if len(head) + 6 + len(tail) <= WIDTH:
+        console.print(f"{head}      {tail}")
+    else:
+        console.print(head)
+        console.print(f"{'':11s}{tail}")
     console.print("")
     console.print(f"  policy   {len(verdict.rules_evaluated)} rules evaluated, "
                   f"{len(verdict.rules_fired)} fired:")
@@ -137,11 +172,18 @@ def render(verdict: PolicyVerdict, proposal: ActionProposal, event: FailureEvent
     # line it produced. The engine evaluates in descending severity; display order is
     # a reading decision and is deliberately the other way round.
     for f in sorted(verdict.rules_fired, key=lambda r: (r.severity, r.rule.value)):
+        head, rest = _split_detail(f.detail)
         line = Text(f"    {f.rule.value:<29s} {f.decision.value:<7s} "
-                    f"sev {f.severity:<3d} {f.detail}")
+                    f"sev {f.severity:<3d} {head}")
         if f.decision is Decision.DENY:
             line.stylize("bold red", 34, 41)
         console.print(line)
+        # `ISSUER_DOWN` names the downtime id, the severity and the instrument it
+        # covers, which is the whole reason its refusal is checkable -- so the detail
+        # gets continuation lines rather than a truncation. It lands at the same
+        # indent as the citation below it, which is where the eye already is.
+        for chunk in rest:
+            console.print(f'{"":34s}{chunk}')
         if f.basis is RuleBasis.BUSINESS:
             console.print(f'{"":34s}[dim]BUSINESS default -- no citation, by schema[/]')
         else:
@@ -160,8 +202,18 @@ def render(verdict: PolicyVerdict, proposal: ActionProposal, event: FailureEvent
         m = verdict.modified_proposal
         console.print(f"  REPLACEMENT  {m.action_type.value}  "
                       f"{m.scheduled_at:%Y-%m-%d %H:%M} IST  "
-                      f"rung={m.severity_rung.name}  purpose={m.purpose.value}")
+                      f"rung={m.severity_rung.name}")
+        console.print(f'{"":15s}purpose={m.purpose.value}  '
+                      f"a complete proposal, never a patch")
     console.print("")
+
+
+def render(verdict: PolicyVerdict, proposal: ActionProposal, event: FailureEvent,
+           console: Console) -> None:
+    """The whole `recovery explain` frame: header, then ladder. `docs/DEMO.md` pins
+    this composition and `tests/unit/test_explain_frame.py` checks it line by line."""
+    render_header(event, console)
+    render_policy(verdict, proposal, console)
 
 
 def explain(path: Path) -> int:

@@ -117,13 +117,13 @@ change, so making it an invariant means a config edit turns CI red and teaches n
 | `src/sim/` | The world + ground truth the agent never sees | `src/core` only |
 | `src/harness/` | The only clock, the only RNG, the day loop, arms A/B/B′/C/D, metrics | core, sim, agent via protocol |
 | `src/agent/policy/` | 15+2 pure rule predicates, severity total order, MODIFY fixed point | core |
-| `src/agent/exec/`, `src/audit/` | The only actuator; idempotency; fsync'd JSONL; `project_history`; replay | core, policy |
+| `src/agent/exec/`, `src/audit/` | The only actuator; idempotency; fsync'd JSONL; `project_history`; replay; webhook signature + `ingest.py` envelope→`FailureEvent` | core, policy |
 | `src/agent/tier0/` | 4-tuple classifier, proposal generator, ISSUER_DOWN | core |
 | `src/agent/diagnose/` | **STUB.** Protocol + deterministic passthrough + documented cut | core, llm |
 | `src/agent/lang/` | `render.py` (8A: template grammar, I7/I8), `parse.py` (8B: replies) | core, llm |
 | `src/llm/` | Client + content-addressed cache | core |
 | `src/eval/` | Paired bootstrap, sign test, per-rail lift, crossover, sweep, report | core, harness |
-| `src/ui/` | rich renderer, `recovery tail`, `make prove` | core |
+| `src/ui/` | rich renderer, `recovery tail`, `recovery try`, `make prove` | core |
 
 ## Testing requirements
 

@@ -1,0 +1,6 @@
+{
+  "_comment": "The pre-debit notice went out 26 hours ago, so cl.6(a) is satisfied and tier0 proposes the debit itself. 12:10 IST is inside the UPI AutoPay blocked window, which is a MODIFY and not a DENY.",
+  "history": {
+    "last_pre_debit_notice_at": "2026-08-30T10:10:00+05:30"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "entity": "event",
+  "account_id": "acc_ControlArmDemo",
+  "event": "payment.failed",
+  "contains": [
+    "payment"
+  ],
+  "created_at": 1788158400,
+  "payload": {
+    "payment": {
+      "entity": {
+        "id": "pay_QxK4issuer04",
+        "entity": "payment",
+        "amount": 274100,
+        "currency": "INR",
+        "status": "failed",
+        "order_id": "order_QxK4issuer04",
+        "method": "upi",
+        "captured": false,
+        "created_at": 1788158400,
+        "error_code": "GATEWAY_ERROR",
+        "error_description": "Payment processing failed due to a technical error at the bank.",
+        "error_source": "issuer_bank",
+        "error_step": "payment_authorization",
+        "error_reason": "bank_technical_error",
+        "notes": {
+          "merchant_name": "Neelam Grocers",
+          "customer_id": "cust_1000"
+        },
+        "subscription_id": "sub_NeelamGrocers04",
+        "vpa": "neelam@okhdfcbank",
+        "bank": "HDFC"
+      }
+    }
+  }
+}

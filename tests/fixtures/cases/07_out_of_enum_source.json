@@ -1,0 +1,35 @@
+{
+  "entity": "event",
+  "account_id": "acc_ControlArmDemo",
+  "event": "payment.failed",
+  "contains": [
+    "payment"
+  ],
+  "created_at": 1788158400,
+  "payload": {
+    "payment": {
+      "entity": {
+        "id": "pay_QxK7outenum07",
+        "entity": "payment",
+        "amount": 125000,
+        "currency": "INR",
+        "status": "failed",
+        "order_id": "order_QxK7outenum07",
+        "method": "upi",
+        "captured": false,
+        "created_at": 1788158400,
+        "error_code": "BAD_REQUEST_ERROR",
+        "error_description": "Payment failed at the beneficiary bank.",
+        "error_source": "beneficiary_bank",
+        "error_step": "payment_authorization",
+        "error_reason": "payment_failed",
+        "notes": {
+          "merchant_name": "Chhaya Interiors",
+          "customer_id": "cust_4407"
+        },
+        "recurring": false,
+        "vpa": "chhaya@okaxis"
+      }
+    }
+  }
+}

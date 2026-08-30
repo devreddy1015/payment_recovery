@@ -17,7 +17,7 @@ from src.core.config import load_yaml
 from src.core.enums import Arm
 from src.core.types import Money, rupees_short
 from src.eval import charts
-from src.eval.headline import ARMS, _paired, collect
+from src.eval.headline import _paired, collect
 from src.eval.sweep import SWEEP_SEEDS, crossover, crossover_rate, misspecification
 from src.harness.clock import wall_now
 
@@ -30,7 +30,13 @@ HEADLINE_SEEDS = 30
 CROSSOVER_SEEDS = 12
 
 LABEL = {Arm.A: "A no intervention", Arm.B: "B Razorpay default",
-         Arm.C: "C Control Arm", Arm.D: "D gate removed"}
+         Arm.B_PRIME: "B' volume-matched to C", Arm.C: "C Control Arm",
+         Arm.D: "D gate removed"}
+#: `headline.ARMS` is in RUN order -- B-prime runs last because its contact budget is
+#: Arm C's realised one at the same seed. That is not the order a reader wants a table
+#: in, and it is not a set the report may silently drop an arm from: this tuple must
+#: cover ARMS exactly, which `tests/unit/test_report_arms.py` checks.
+DISPLAY = (Arm.A, Arm.B, Arm.B_PRIME, Arm.C, Arm.D)
 
 CSS = """
 :root{--ink:#1a1a1a;--muted:#6b6b6b;--rule:#e3e3e3;--bad:#b3261e;--good:#1f7a4d}
@@ -71,7 +77,7 @@ def _sha() -> str:
 
 def _rows(metrics, seeds):
     out = []
-    for a in ARMS:
+    for a in DISPLAY:
         pooled = [m.pooled for m in metrics[a]]
         rec_n = sum(p.recovered_count for p in pooled)
         contacts = sum(p.contacts for p in pooled)
@@ -112,7 +118,7 @@ def build_report() -> int:
     scatter = [(LABEL[a],
                 sum(m.pooled.recovered_paise for m in metrics[a]) / seeds / 100.0,
                 int(sum(m.pooled.breaches for m in metrics[a]) / seeds))
-               for a in ARMS]
+               for a in DISPLAY]
 
     cross = crossover(CROSSOVER_SEEDS)
     cross_series = {}

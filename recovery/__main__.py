@@ -25,6 +25,16 @@ def main(argv: list[str] | None = None) -> int:
     x = sub.add_parser("explain", help="print the rule ladder for a proposal, with citations")
     x.add_argument("--proposal", type=Path, required=True)
 
+    ty = sub.add_parser("try", help="one raw Razorpay webhook in, the whole chain out")
+    ty.add_argument("--event", type=Path, default=None,
+                    help="payment.failed payload; omit or pass - to read stdin")
+    ty.add_argument("--context", type=Path, default=None,
+                    help="consent and history, which a webhook does not carry")
+    ty.add_argument("--now", default=None,
+                    help="decision instant; defaults to the webhook's own created_at")
+    ty.add_argument("--signature", default=None,
+                    help="X-Razorpay-Signature, verified against $RAZORPAY_WEBHOOK_SECRET")
+
     n = sub.add_parser("run", help="run one arm at one seed into out/audit.jsonl")
     n.add_argument("--arm", default="B")
     n.add_argument("--seed", type=int, default=7)
@@ -90,6 +100,11 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "explain":
         from src.ui.explain import explain
         return explain(a.proposal)
+
+    if a.cmd == "try":
+        from src.ui.try_event import try_event
+        return try_event(a.event, context=a.context, now_raw=a.now,
+                         signature=a.signature)
 
     if a.cmd == "report":
         from src.eval.report import build_report

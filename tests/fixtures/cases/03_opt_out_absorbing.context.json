@@ -1,0 +1,6 @@
+{
+  "_comment": "She opted out 40 days ago. I2: zero outbound contacts after that instant, on any channel, for any event type, forever. No expiry and no cooling-off -- the point is that the DENY does not decay.",
+  "history": {
+    "opt_out_at": "2026-07-22T12:10:00+05:30"
+  }
+}

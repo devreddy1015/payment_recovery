@@ -2,7 +2,7 @@ PY := .venv/bin/python
 SEEDS ?= 30
 ARMS  ?= A,B
 
-.PHONY: help test prove eval demo demo-frame demo-live report chaos check-glyphs refresh-cache lint regdoc explain
+.PHONY: help test prove eval demo demo-frame demo-live report chaos check-glyphs refresh-cache lint regdoc explain chaos-duplicate run tail replay
 
 help:
 	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | column -t -s "$$(printf '\t')"
@@ -29,6 +29,18 @@ report:          ## build out/report.html from a real run
 
 chaos:           ## injected-fault suite; asserts the SAFE state, not the absence of exceptions
 	$(PY) -m pytest tests/chaos -q
+
+chaos-duplicate: ## the same webhook three times -> one charge, duplicates logged
+	@$(PY) -m recovery chaos-duplicate
+
+run:             ## one arm at one seed into out/audit.jsonl  (make run ARM=C SEED=7)
+	@$(PY) -m recovery run --arm $(or $(ARM),B) --seed $(or $(SEED),7)
+
+tail:            ## audit.jsonl, one coloured line per record (second pane)
+	@$(PY) -m recovery tail --limit $(or $(N),40)
+
+replay:          ## reconstruct one decision chain from the log alone (make replay E=evt_...)
+	@$(PY) -m recovery replay $(E) --explain
 
 check-glyphs:    ## fail if the demo would render tofu or break the 80-col grid
 	@$(PY) -m src.ui.glyphs

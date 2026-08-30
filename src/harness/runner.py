@@ -38,6 +38,37 @@ from src.sim.world import WorldRuntime
 MODIFY_ITERATION_CAP = 2
 
 
+class SimulatedCrash(RuntimeError):
+    """Injected at an ENUMERATED record index, never a random one. A repo whose
+    headline claim is determinism does not kill itself at a random point and then
+    assert same-seed equality."""
+
+
+class CrashingSink:
+    """Wraps a sink and raises after N appends. `kill_after` is a step INDEX from
+    config/chaos.yaml, enumerated and committed."""
+
+    __slots__ = ("_inner", "_kill_after", "_n")
+
+    def __init__(self, inner, kill_after: int) -> None:
+        self._inner, self._kill_after, self._n = inner, kill_after, 0
+
+    def append(self, record) -> None:
+        if self._n >= self._kill_after:
+            raise SimulatedCrash(f"injected crash after {self._n} records")
+        self._inner.append(record)
+        self._n += 1
+
+    def records(self):
+        return self._inner.records()
+
+    def for_customer(self, customer_id: str):
+        return self._inner.for_customer(customer_id)
+
+    def next_record_id(self) -> str:
+        return self._inner.next_record_id()
+
+
 class HistoryCache:
     """Memoises the ONE fold on its own inputs.
 
@@ -114,6 +145,57 @@ def _observe(sink: MemorySink, *, run_id: RunId, arm: Arm, now: datetime,
     ))
 
 
+def _proposal_and_verdict(sink, *, run_id: RunId, arm: Arm, now: datetime,
+                          proposal, verdict) -> None:
+    """One record per proposal and one per verdict, written BEFORE the executor runs.
+
+    I1 says every ExecutedAction is IMMEDIATELY PRECEDED by a verdict whose EFFECTIVE
+    proposal hash equals the executed action's. That is only checkable if the verdict
+    is in the log, next to the execution, carrying the hash of what it authorised --
+    which on a MODIFY is the replacement, not the original. That equality is what
+    catches the bug where a MODIFY is issued and the executor sends the original.
+    """
+    from src.agent.exec.hashing import proposal_hash
+
+    sink.append(AuditRecord(
+        record_id=sink.next_record_id(), record_type=RecordType.PROPOSAL,
+        logical_ts=proposal.scheduled_at, wall_ts=now, run_id=run_id, arm=arm,
+        event_id=proposal.event_id, customer_id=proposal.customer_id,
+        actor=proposal.proposer, inputs_hash=proposal_hash(proposal),
+        payload={"action_type": proposal.action_type.value,
+                 "scheduled_at": proposal.scheduled_at.isoformat(),
+                 "amount_paise": int(proposal.amount_paise),
+                 "channel": proposal.channel.value,
+                 "severity_rung": proposal.severity_rung.name,
+                 "purpose": proposal.purpose.value,
+                 "attempt_index": proposal.attempt_index,
+                 "method": proposal.method.value,
+                 "rationale": proposal.rationale}))
+
+    effective = verdict.effective_proposal
+    sink.append(AuditRecord(
+        record_id=sink.next_record_id(), record_type=RecordType.VERDICT,
+        logical_ts=effective.scheduled_at, wall_ts=now, run_id=run_id, arm=arm,
+        event_id=proposal.event_id, customer_id=proposal.customer_id,
+        actor="policy.v1", inputs_hash=proposal_hash(proposal),
+        payload={"decision": verdict.decision.value,
+                 "effective_proposal_hash": proposal_hash(effective),
+                 "strictest": verdict.strictest.value if verdict.strictest else "",
+                 "severity": verdict.severity, "citation": verdict.citation,
+                 "basis": verdict.basis.value if verdict.basis else "",
+                 "binds": verdict.binds.value, "detail": verdict.detail,
+                 "rules_evaluated": len(verdict.rules_evaluated),
+                 "rules_fired": [
+                     {"rule": f.rule.value, "decision": f.decision.value,
+                      "severity": f.severity, "basis": f.basis.value,
+                      "citation": f.citation, "binds": f.binds.value,
+                      "detail": f.detail,
+                      "confidence": f.confidence.value if f.confidence else None,
+                      "effective_date": f.effective_date}
+                     for f in verdict.rules_fired],
+                 "method": proposal.method.value}))
+
+
 def _recovery(sink: MemorySink, *, run_id: RunId, arm: Arm, now: datetime,
               event_id: EventId, customer_id: CustomerId, paise: Money,
               method: str, source: str) -> None:
@@ -127,11 +209,20 @@ def _recovery(sink: MemorySink, *, run_id: RunId, arm: Arm, now: datetime,
 
 
 def run(arm: Arm, decider: Decider, seed: int, *, gate: Gate | None = None,
-        spec: WorldSpec | None = None, prefix: str = "run") -> RunResult:
+        spec: WorldSpec | None = None, prefix: str = "run",
+        sink: object | None = None) -> RunResult:
+    """One arm, one seed, one identical code path.
+
+    `sink` defaults to an in-memory one. Pass a `JsonlSink` to make the run durable,
+    and a `JsonlSink(resume=True)` to resume a crashed one: the executor and the world
+    then re-derive everything from day 0 and the sink verifies each replayed record
+    against what the log already holds before skipping it. NOTHING in the executor
+    knows about resume -- that is the whole point of there being one source of state.
+    """
     spec = spec or world_for(seed)
     gate = gate or NullPolicy()
     rid = make_run_id(prefix, seed)
-    sink = MemorySink()
+    sink = sink if sink is not None else MemorySink()
     world = WorldRuntime(spec, arm, lambda key: derive(rid, arm.value, key))
     executor = Executor(sink=sink, port=WorldActionPort(world), run_id=rid, arm=arm)
     histories = HistoryCache(sink)
@@ -178,6 +269,8 @@ def run(arm: Arm, decider: Decider, seed: int, *, gate: Gate | None = None,
             rng = derive(rid, arm.value, eid, day)
             for proposal in decider.decide(event, customer, history, now, rng):
                 verdict = _to_fixed_point(gate, proposal, event, customer, history, now)
+                _proposal_and_verdict(sink, run_id=rid, arm=arm, now=now,
+                                      proposal=proposal, verdict=verdict)
                 executor.execute(verdict, now=now)
                 if cs.closed:
                     break

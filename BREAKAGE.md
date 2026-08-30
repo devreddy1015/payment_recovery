@@ -102,3 +102,39 @@ is not. With a 20:40 tick and a 14:00 scheduled debit the two differ by nearly s
 **What it changed about how I build:** the `now` / `scheduled_at` split is the single most
 confusable thing in this codebase, and it is confusable in *both* directions. Every time-window
 test now names which instant it is measuring to.
+
+## 2026-08-30 — the resume sink let the re-run read its own future
+
+**Where:** `src/audit/jsonl.py::JsonlSink.__init__`, caught by
+`test_crash_resume_matches_uninterrupted_run[91]`
+**What I expected:** re-run from day 0 into a sink that already holds the pre-crash records;
+each replayed record is verified against the log and skipped; the run continues past the crash
+point.
+**What happened:** `ResumeMismatch: replay diverged at seq 71: log has PROPOSAL rec_00071
+(evt_10050), replay produced EVENT_OBSERVED rec_00071 (evt_10020)` — the resumed run diverged
+from a log it had itself produced, deterministically, at the same seed.
+**Why:** on open I indexed **all** the replay records into `_by_customer` immediately. So
+`project_history` at day 2 of the re-run returned contacts from day 9. The decider saw its own
+future, decided differently, and emitted a different record stream. The determinism claim was
+fine; the *visibility* was not.
+**Fix:** the replay records are not indexed at open. `append` indexes each one as it is
+consumed, so the sink's visible state advances in lockstep with the replay cursor, and
+`records()` returns only the consumed prefix.
+**What it cost:** 25 minutes.
+**What it changed about how I build:** I had been thinking of the log as a *store*. It is a
+*tape*. Anything that reads it has a position, and handing a reader the whole tape is the same
+class of bug as leaking test labels into training — it just looks like an optimisation.
+
+## 2026-08-30 — a crash test whose kill point fell off the end of the log
+
+**Where:** `tests/invariants/conftest.py`, kill index 400
+**What happened:** `DID NOT RAISE SimulatedCrash` for the largest enumerated kill index.
+**Why:** the reduced world I built for speed (24 customers x 12 days) produced 188 records, and
+`config/chaos.yaml` enumerates a kill at record 400. The test passed for four indices and
+silently stopped testing anything for the fifth.
+**Fix:** the reduced world is 60 customers x 24 days (807 records) and the `tiny` fixture now
+asserts that the largest enumerated kill index lands inside the run.
+**What it cost:** 10 minutes.
+**What it changed about how I build:** a fault-injection test needs an assertion that the fault
+was actually injected. "The system survived" and "the system was never attacked" produce the
+same green tick.

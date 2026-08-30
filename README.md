@@ -90,9 +90,11 @@ before celebrating.
 
 Two more numbers worth having:
 
-- **Arm C causes 4.4× fewer opt-outs than Arm B** — 1.8 per seed on 831 contacts, against 8.0 on
-  1,943. Recovering less money while burning far fewer customers is a trade a merchant is
-  allowed to want, and it is only visible because there is a control arm.
+- **Arm C causes 4.4× fewer opt-outs than Arm B in absolute terms** — 1.8 per seed on 831
+  contacts, against 8.0 on 1,943. Most of that is volume: C contacts 0.43× as often. Normalised
+  per contact it is still **1.9× lower** (0.22% vs 0.41%), which is the part attributable to the
+  gate rather than to restraint. Burning fewer customers for slightly less money is a trade a
+  merchant is allowed to want, and it is only visible because there is a control arm.
 - **Arm D — this exact agent with the gate removed — recovers +33.4% more than Arm C** (95% CI
   [+421,914, +451,275] ₹/seed, 30/30 seeds) and commits **4,693 breaches of encoded policy rules
   per seed**. That is the price of the gate, in my own units, measured rather than asserted.
@@ -179,8 +181,8 @@ Three things this repo is careful about, because most write-ups are not:
 
 Every generator parameter in [`config/calibration.yaml`](config/calibration.yaml) carries a
 `source:`, and where the number is ours the source says `ASSUMPTION` or
-`BUSINESS DEFAULT, NOT DOCUMENTED` in those words. 36 of 36 are sourced; a test fails the build
-otherwise.
+`BUSINESS DEFAULT, NOT DOCUMENTED` in those words. 41 of 41 are sourced; a test fails the build
+otherwise, and `make prove` prints the count.
 
 ## 6. What these numbers do not prove
 
@@ -215,10 +217,12 @@ rather than a dial. The rupee value in that bucket is printed in the eval table,
 
 ## 8. What we deliberately did not build
 
-- **Voice.** Razorpay already ships a voice-led Subscription Recovery Agent in Agent Studio, on
-  Claude, with ElevenLabs. Rebuilding it worse demonstrates nothing. `VOICE` is present in the
-  intrusiveness enum, **disabled in config**, and there is an invariant asserting it never
-  executes — which is a more useful artifact than a worse version of a shipped product.
+- **Voice.** Voice-led recovery is an existing product in this space, including inside
+  Razorpay's own ecosystem, so a worse rebuild of it demonstrates nothing. More to the point,
+  voice is the *most* intrusive rung on the ladder, and a compliance-first submission that
+  quietly shipped the most intrusive channel would be making the opposite of its own argument.
+  `VOICE` is present in the intrusiveness enum, **disabled in config**, and there is an invariant
+  asserting it never executes — a more useful artifact than the channel itself.
 - **LLM root-cause diagnosis (Module 7).** The vendor documents those reasons as diagnostically
   empty. A model asked to diagnose a failure whose cause the payment processor does not have is
   being asked to hallucinate with good manners. We escalate and count the money. The protocol is

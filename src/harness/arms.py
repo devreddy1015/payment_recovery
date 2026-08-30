@@ -13,10 +13,16 @@ import random
 from datetime import datetime, time, timedelta
 from typing import ClassVar, Sequence
 
+from dataclasses import replace
+
+from src.agent.diagnose.protocol import PassthroughDiagnoser
+from src.agent.tier0.classify import classify
+from src.agent.tier0.propose import propose
 from src.core.config import cal, load_yaml
 from src.core.enums import (
     ActionType,
     Arm,
+    FailureReason,
     Channel,
     ChannelSeverity,
     MessageCategory,
@@ -212,7 +218,39 @@ class ArmB:
                           f"Payment Link reminder {sent + 1}/{self._link_max}")]
 
 
-ARMS: dict[Arm, object] = {}
+class ArmC:
+    """The system. Tier-0 classify -> bounded proposal -> the real policy gate.
+
+    Note what is NOT here: the gate. `decide` proposes; it has no authority. The
+    harness holds the gate and the executor, and swapping the gate is the only
+    difference between this arm and Arm D.
+    """
+
+    arm: ClassVar[Arm] = Arm.C
+    label = "C  Control Arm"
+
+    def __init__(self) -> None:
+        self._diagnoser = PassthroughDiagnoser()
+
+    def decide(self, event, customer: Customer, history: EventHistory,
+               now: datetime, rng: random.Random) -> list[ActionProposal]:
+        classification = classify(event)
+        diagnosis = self._diagnoser.diagnose(event, classification)
+        if diagnosis.escalate:
+            # Module 7 is a documented STUB. Escalating what the vendor itself
+            # documents as unknowable beats a model guessing, and the rupee value in
+            # this bucket is reported rather than hidden. See docs/DECISIONS.md D1.
+            classification = replace(classification, reason=FailureReason.AMBIGUOUS)
+        return propose(classification, event, customer, history, now)
+
+
+class ArmD(ArmC):
+    """Arm C with the gate removed. The DECIDER is unchanged -- this class adds no
+    behaviour and `tests/unit/test_arm_d.py` asserts that by identity, not by
+    inspection. The difference lives entirely in which Gate the harness holds."""
+
+    arm: ClassVar[Arm] = Arm.D
+    label = "D  gate removed"
 
 
 def build(arm: Arm):
@@ -220,4 +258,23 @@ def build(arm: Arm):
         return ArmA()
     if arm is Arm.B:
         return ArmB()
+    if arm is Arm.C:
+        return ArmC()
+    if arm is Arm.D:
+        return ArmD()
     raise NotImplementedError(f"arm {arm.value} is not built yet")
+
+
+def gate_for(arm: Arm):
+    """Which gate each arm runs behind. A and B are BASELINES, not gated agents --
+    the arm table's policy column says n/a for both, and modelling them any other way
+    would make the incumbent look compliant because we made it so."""
+    from src.agent.policy.base import NullPolicy
+    from src.agent.policy.counting import CountingNullPolicy
+    from src.agent.policy.engine import PolicyGate
+
+    if arm is Arm.C:
+        return PolicyGate()
+    if arm is Arm.D:
+        return CountingNullPolicy()
+    return NullPolicy()

@@ -52,13 +52,17 @@ class Aggregate:
 
 
 def _add(into: RailMetrics, m: RailMetrics) -> None:
-    for f in RailMetrics.__slots__:
+    from src.harness.metrics import SCALARS
+    for f in SCALARS:
         setattr(into, f, getattr(into, f) + getattr(m, f))
+    for rule, n in m.breaches_by_rule.items():
+        into.breaches_by_rule[rule] = into.breaches_by_rule.get(rule, 0) + n
 
 
 def _one(args: tuple[Arm, int]) -> ArmMetrics:
     arm, seed = args
-    return run(arm, arm_registry.build(arm), seed, spec=world_for(seed)).metrics
+    return run(arm, arm_registry.build(arm), seed, spec=world_for(seed),
+               gate=arm_registry.gate_for(arm)).metrics
 
 
 def collect(arms: Sequence[Arm], seeds: int, jobs: int = 0) -> list[Aggregate]:
@@ -118,6 +122,18 @@ def render(aggs: Sequence[Aggregate], seeds: int, elapsed: float,
         )
     console.print(t)
 
+    # The price of the gate, broken out by rule. Non-zero only for Arm D, and the
+    # words are always "breaches of my encoded policy rules" -- these are MY
+    # predicates on a synthetic population, not a legal finding.
+    for a in aggs:
+        if not a.pooled.breaches_by_rule:
+            continue
+        console.print(f"  [bold]arm {a.arm.value}: breaches of encoded policy rules, "
+                      f"by rule[/]  [dim](my predicates, my population)[/]")
+        for rule, n in sorted(a.pooled.breaches_by_rule.items(), key=lambda kv: -kv[1]):
+            console.print(f"    [red]{n / seeds:>7,.0f}[/]  {rule}")
+        console.print("")
+
     r = Table(box=box.SIMPLE, show_lines=False,
               title="PER RAIL -- Arm B is a different incumbent on each one",
               title_style="bold", title_justify="left")
@@ -149,6 +165,35 @@ def render(aggs: Sequence[Aggregate], seeds: int, elapsed: float,
     console.print("  [bold]what Arm B actually does[/]")
     for rail in sorted({k for a in aggs for k in a.by_rail}):
         console.print(f"    [bold]{rail:<19s}[/] [dim]{ARM_B_BEHAVIOUR.get(rail, '')}[/]")
+
+    # Per-rail lift against the incumbent. Pooling these would average over four
+    # different incumbents and hide the only thing worth knowing.
+    b = next((a for a in aggs if a.arm is Arm.B), None)
+    c = next((a for a in aggs if a.arm is Arm.C), None)
+    if b is not None and c is not None:
+        console.print("\n  [bold]C vs B, per rail[/]  [dim](Arm B is a different "
+                      "incumbent on each one -- see above)[/]")
+        for rail in sorted(b.by_rail):
+            bb, cc = b.by_rail[rail], c.by_rail.get(rail, RailMetrics())
+            delta = cc.recovered_paise - bb.recovered_paise
+            pct = (delta / bb.recovered_paise * 100) if bb.recovered_paise else 0.0
+            style = "green" if delta > 0 else "red"
+            console.print(f"    {rail:<19s} [{style}]{pct:>+7.1f}%[/]  "
+                          f"[dim]{_rs(delta, seeds):>13s}   contacts "
+                          f"{cc.contacts / max(bb.contacts, 1):.2f}x[/]")
+
+    extras = [a for a in aggs
+              if a.pooled.suppressed_by_issuer_down or a.pooled.handoffs]
+    if extras:
+        console.print("")
+        for a in extras:
+            p = a.pooled
+            console.print(
+                f"  [bold]arm {a.arm.value}[/]  "
+                f"{p.suppressed_by_issuer_down / seeds:.0f} contacts suppressed because "
+                f"the bank was down, not the customer  |  "
+                f"{p.handoffs / seeds:.0f} events escalated to a human, "
+                f"{_rs(p.handoff_paise, seeds)} sitting in that bucket")
     console.print(
         f"  [dim]{len(aggs)} arms x {seeds} seeds in {elapsed:.1f}s  |  ground truth is a "
         f"function of the seed alone, so the arms are PAIRED  |  RECOVERY_LLM=replay[/]\n")

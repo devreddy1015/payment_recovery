@@ -48,7 +48,10 @@ def test_a_clean_proposal_is_allowed_and_reports_every_rule_evaluated():
     v = decide()
     assert v.decision is Decision.ALLOW
     assert v.rules_fired == ()
-    assert len(v.rules_evaluated) == len(active_rules()) == 15
+    # 16 since Session 4, when ISSUER_DOWN landed. 17 when PROMISE_ACTIVE lands in
+    # Session 7. Tied to active_rules() so it cannot drift, and pinned to a literal
+    # so a rule silently dropping out of the ladder is a failure rather than a shrug.
+    assert len(v.rules_evaluated) == len(active_rules()) == 16
 
 
 def test_deny_beats_modify_and_the_strictest_rule_is_named():

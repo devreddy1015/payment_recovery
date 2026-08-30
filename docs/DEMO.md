@@ -31,7 +31,7 @@ evt_10427  cust_3391  sub_88213  "Vaayu Fitness"  Rs 4,999  method=upi_autopay
   prior    p(recover | retry today) = 0.71   calibration.yaml:34  [source: url]
   propose  RETRY_DEBIT Rs 4,999   today 20:40 IST      proposer=tier0.v3
 
-  policy   15 rules evaluated, 2 fired:
+  policy   16 rules evaluated, 2 fired:
     UPI_AUTOPAY_EXECUTION_WINDOW  MODIFY  sev 25  20:40 in blocked 17:00-21:30
                                   NPCI UPI OC-215, 21 May 2025 (as reported)
     PREDEBIT_NOTICE_NOT_MATURE    DENY    sev 88  notice 4h old, 24h required
@@ -66,12 +66,21 @@ prove."*
 `$ make eval ARMS=A,B,B',C,D SEEDS=30`, four seconds of progress, then:
 
 ```
-  arm                             events  recovered n   recovered Rs   contacts/rec   breaches
-  A  no intervention (control)      1204          268     3,41,22,700           0.00          0
-  B  Razorpay default (per rail)    1204          341     4,36,90,100           1.42          0
-  B' volume-matched                 1204          ...             ...            ...          0
-  C  Control Arm                    1204          ...             ...            ...          0
-  D  gate removed                   1204          ...             ...            ...        NNN
+  arm                              events   rec n      recovered   cts/rec    spend   breaches
+  A  no intervention (control)      1,210     190    Rs 4,00,459      0.00     Rs 0          0
+  B  Razorpay default (per rail)    1,210     643   Rs 13,64,814      2.86   Rs 335          0
+  C  Control Arm                    1,210     618   Rs 13,06,984      1.35   Rs 261          0
+  D  gate removed                   1,210     823   Rs 17,43,727      3.83   Rs 800      5,3NN
+```
+
+Then, and this is the beat that actually matters, **C vs B per rail**:
+
+```
+  C vs B, per rail   (Arm B is a different incumbent on each one)
+    card_subscription     -45.4%   -Rs 2,64,986   contacts 0.29x
+    emandate              +17.3%      Rs 34,966   contacts 0.43x
+    payment_link          +20.1%      Rs 26,416   contacts 0.23x
+    upi_autopay           +32.2%   Rs 1,44,777    contacts 0.76x
 ```
 
 Then the paired per-seed delta histogram for C-B, shaded 95% bootstrap CI, zero line grey,
@@ -81,6 +90,14 @@ three independent CIs`.
 **VO:** *"Arm B isn't a strawman. It's your own documented behaviour — and it's different on
 every rail. On UPI AutoPay with a notification object you don't retry at all. Same seeded world
 for every arm, so the interval is on the difference."*
+
+**Then say the uncomfortable one out loud, in the same breath, before anyone asks:** *"Pooled,
+I'm slightly behind. Look at the rails. I win UPI AutoPay by thirty-two percent, Payment Links
+by twenty, eMandate by seventeen — on a quarter to three-quarters of the contacts. And I lose
+the card rail by forty-five, because every retry I make needs its own twenty-four-hour
+pre-transaction notice and Razorpay's documented ladder retries at T+1, T+2, T+3. That is not a
+bug in my agent. That is what the framework costs on that rail, and Arm D is the same agent with
+the gate removed."*
 
 ## Beat 4 — 1:15-1:35 PER RAIL (34 words)
 
@@ -95,12 +112,19 @@ this actually works."*
 
 ```
   evt_20881  bank_technical_error   error_source=issuer_bank
-  downtime   down_S4k91  method=upi  issuer=SBIN  severity=high  status=started
+  downtime   down_0429171  method=upi_autopay  psp=PUNB  severity=high  started
   ISSUER_DOWN -> suppress contact · attempt NOT consumed · re-arm on .resolved
-  contacts suppressed this run: 47
+  arm C  10 contacts suppressed because the bank was down, not the customer
 ```
 
-**VO:** *"Forty-seven messages we didn't send, because the bank was down, not the customer."*
+**VO:** *"Ten messages we didn't send, because the bank was down, not the customer."*
+
+**The number is read off the run, not written into the script.** It is small on purpose and
+the reason is worth saying: the harness takes ONE decision instant per logical day, so
+`ISSUER_DOWN` can only suppress an outage that is still open at that instant. A system
+deciding on webhook arrival would suppress far more. Quote whatever
+`make eval ARMS=A,B,C,D` printed on the take that gets used — never a number from an
+earlier run.
 
 ## Beat 6 — 1:50-2:40 THE AI PART, longest block (90 words)
 

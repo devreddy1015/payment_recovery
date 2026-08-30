@@ -184,3 +184,24 @@ platform_behaviour_business_defaults:
   payment_link_reminder_offsets_days:
     value: [1, 3, 7]
     source: "BUSINESS DEFAULT, NOT DOCUMENTED -- Razorpay documents the cap of 3 reminders and the 11:00-12:00 / 15:00-17:00 windows, but not the cadence between them. The CAP and the WINDOWS are documented; the SPACING is mine."
+
+payday_scheduler:
+  # Arm C aligns a retry to when money is actually in the account. Direction is
+  # well established; the exact day bands are ours and are labelled as ours.
+  avoid_days_of_month:
+    value: [25, 26, 27, 28, 29, 30, 31]
+    source: "ASSUMPTION -- the late-month trough in Indian consumer balances. I have NOT read a Razorpay collections playbook stating these exact bands, so this is not attributed to one. Direction is well established; the day bands are mine."
+  prefer_days_of_month:
+    value: [1, 2, 3, 4, 5, 6, 7]
+    source: "ASSUMPTION -- salary credit clusters at month start; consistent with payday.day_of_month above, and named separately so the SCHEDULER and the RESPONSE MODEL cannot drift apart"
+  max_defer_days:
+    value: 6
+    source: "ASSUMPTION -- an upper bound on how long the scheduler may wait for payday. Without it a failure on the 24th would be deferred past the case-open window and silently written off."
+
+tier0:
+  write_off_after_days:
+    value: 21
+    source: "BUSINESS DEFAULT, NOT DOCUMENTED -- every workflow must reach a terminal state within the horizon (invariant I5). 21 days is ours."
+  escalate_after_days:
+    value: 4
+    source: "BUSINESS DEFAULT, NOT DOCUMENTED -- minimum age before the intrusiveness ladder steps up a rung; sits above the 3-day COOLDOWN_ACTIVE so the two cannot fight."

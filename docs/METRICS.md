@@ -109,3 +109,60 @@ live under `platform_behaviour_business_defaults` in `calibration.yaml`, with so
 say `BUSINESS DEFAULT, NOT DOCUMENTED` in those words. There is also **no NPCI cap on
 re-presenting a failed NACH debit** — NPCI/2023-24/NACH/001 caps mandate *registration*
 resubmission only.
+
+---
+
+## The finding, recorded before it could be tuned away (Session 4)
+
+**Pooled, Arm C is roughly level with Arm B. Per rail, it is not close.**
+
+```
+  C vs B, per rail                      lift        contacts
+    upi_autopay                       +32.2%          0.76x
+    payment_link                      +20.1%          0.23x
+    emandate                          +17.3%          0.43x
+    card_subscription                 -45.4%          0.29x
+```
+
+Three rails win decisively on a fraction of the contacts. The card rail loses badly, and the
+reason is structural rather than a bug:
+
+**Every compliant retry needs its own 24-hour cl.6(a) pre-transaction notice. Razorpay's
+documented card ladder retries at T+0/T+1/T+2/T+3.** A notice that must mature for 24 hours,
+plus a 3-day cooldown between contacts, gives Arm C an effective retry cadence of about four
+days on a rail where the incumbent retries three times in three. `P(recover)` decays as the
+failure ages, so the incumbent collects first.
+
+Two things this repo will **not** do about it:
+
+1. **It will not claim Razorpay is non-compliant.** We encode Razorpay's *documented retry
+   behaviour* in Arm B. Whether that ladder satisfies cl.6(a) is a question about an issuer's
+   notification practice that we cannot see and have no standing to answer. This is the same
+   reason Arm B is scoped out of the breach counter.
+2. **It will not loosen a rule until the number turns.** One loosening was made in Session 4 and
+   it is the only one: `OUTREACH_BUDGET.exempt_from_count` stops a mandatory cl.6(a) notice from
+   consuming a *discretionary* contact slot, because the cap it is calibrated to — Razorpay's
+   maximum of 3 — is a cap on **reminders**. Counting a mandatory notification against it made
+   the rule stricter than the thing it claimed to be calibrated to. The notice still counts
+   against the rolling **spend** cap, and
+   `test_a_mandatory_notice_is_exempt_from_the_COUNT_cap_but_not_from_the_SPEND_cap` is what
+   stops that exemption becoming a hole. It moved the card rail from -47.4% to -45.4%. It did
+   not rescue the number and it was not expected to.
+
+`tests/unit/test_arm_c_and_d.py::test_arm_c_beats_the_incumbent_on_three_rails_and_loses_on_cards`
+pins this so it cannot drift silently in either direction. If Arm C ever starts *winning* the
+card rail, either the 24-hour notice stopped being enforced or Arm B stopped retrying — and the
+test says to check before celebrating.
+
+**This is what shipping a counterfactual is for.** An agent measured only against itself would
+have reported "recovered ₹13 lakh" and stopped. The pooled number here is roughly a draw, the
+per-rail split is decisive in both directions, and the honest headline is the per-rail one.
+
+## Why `contacts suppressed by ISSUER_DOWN` is a small number
+
+About 10 per run, not hundreds. The harness takes **one decision instant per logical day**
+(`docs/DECISIONS.md` D3), so the rule can only suppress an outage that is still open at 20:40
+IST. Most outages open and close between ticks, and the agent's later retries then succeed at
+the post-resolution rate. A system deciding on webhook arrival would suppress far more. The
+number is reported as measured; the tick cadence that limits it is a stated design constraint,
+not a caveat invented after seeing the result.

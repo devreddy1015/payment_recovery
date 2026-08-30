@@ -29,7 +29,7 @@ clothes of law. The schema forbids it and `src/core/config.py` raises on it.
 | `CARD_RETRY_UNAVAILABLE` | 80 | PLATFORM | https://razorpay.com/docs/payments/subscriptions/cards/manual-charge/ | - | - | none | PRIMARY | on |
 | `RAZORPAY_RECURRING_LIMIT_15K` | 78 | PLATFORM | https://razorpay.com/docs/payments/subscriptions/settings/ | - | - | none | PRIMARY | on |
 | `DISPUTE_HOLD` | 76 | BUSINESS | - | - | - | none | - | on |
-| `ISSUER_DOWN` | 70 | PLATFORM | https://razorpay.com/docs/webhooks/payloads/payments/#payment-downtime | - | - | none | PRIMARY | **off** |
+| `ISSUER_DOWN` | 70 | PLATFORM | https://razorpay.com/docs/webhooks/payloads/payments/#payment-downtime | - | - | none | PRIMARY | on |
 | `PROMISE_ACTIVE` | 65 | BUSINESS | - | - | - | none | - | **off** |
 | `TCCCPR_TRANSACTIONAL_WINDOW` | 60 | REGULATORY | TCCCPR 2018 | cl.(bt) | 2018-07-19 | sender | - | on |
 | `LADDER_MONOTONE` | 55 | BUSINESS | - | - | - | none | - | on |
@@ -103,7 +103,7 @@ Verbatim: "Cards and UPI currently support recurring payments up to Rs 15,000. C
 
 Opened by payment.dispute.created / .under_review / .action_required; released on .won / .lost / .closed. Chasing money that is formally contested is an own-goal regardless of what the law permits. No money action at all while a dispute is open.
 
-### `ISSUER_DOWN` — severity 70, PLATFORM  *(predicate lands in Session 4)*
+### `ISSUER_DOWN` — severity 70, PLATFORM
 
 **Citation:** https://razorpay.com/docs/webhooks/payloads/payments/#payment-downtime
 
@@ -135,7 +135,8 @@ Intrusiveness must escalate monotonically and may not skip a rung: SILENT_RETRY 
 
 **No citation, by schema.** This is our own default.
 
-At most 3 contacts per customer per ROLLING 30 days, and a rolling spend cap. Calibrated to Razorpay's own published Payment Link reminder cap of a maximum of 3 (razorpay.com/docs) -- that is a CALIBRATION SOURCE, not a legal citation, which is why this rule is BUSINESS and carries no citation field. Window is rolling, never calendar: a calendar reset creates the month-boundary burst the cap exists to prevent.
+At most 3 DISCRETIONARY contacts per customer per ROLLING 30 days, and a rolling spend cap over ALL contacts. Calibrated to Razorpay's own published Payment Link reminder cap of a maximum of 3 (razorpay.com/docs) -- that is a CALIBRATION SOURCE, not a legal citation, which is why this rule is BUSINESS and carries no citation field. Window is rolling, never calendar: a calendar reset creates the month-boundary burst the cap exists to prevent.
+exempt_from_count exists because the number this rule is calibrated to is a cap on REMINDERS. A cl.6(a) pre-transaction notification is not a reminder and it is not discretionary: refusing to send it means refusing to debit at all. Counting a mandatory notification against a discretionary-outreach cap made this rule STRICTER than the thing it claims to be calibrated to. It still costs money and it is still counted against max_spend_paise, because the customer still receives it.
 
 ### `COOLDOWN_ACTIVE` — severity 45, BUSINESS
 

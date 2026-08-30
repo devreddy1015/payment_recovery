@@ -124,16 +124,73 @@ def test_llm_tokens_are_not_part_of_the_channel_budget():
     assert set(BUDGET["channel_cost_paise"]) <= {c.value for c in Channel}
 
 
-def test_every_workflow_terminates():
-    """WRITE_OFF is the top of the ladder and is absorbing: once the budget and the
-    ladder are both exhausted there is no proposal the gate will accept, so no
-    workflow can run forever."""
+EXEMPT = {ActionType(a) for a in BUDGET.get("exempt_from_count", ())}
+
+
+def test_every_discretionary_contact_is_blocked_once_the_cap_is_reached():
     contacts = tuple(contact(DAY0 - timedelta(days=4 * (3 - i)),
                              channel=Channel.WHATSAPP, rung=ChannelSeverity.WHATSAPP)
                      for i in range(3))
     h = history(contacts=contacts)
     for action in sorted(CONTACT_ACTIONS, key=lambda a: a.value):
+        if action in EXEMPT:
+            continue
         for rung in ChannelSeverity:
             p = proposal(action_type=action, severity_rung=rung,
                          channel=Channel.WHATSAPP)
             assert not decide_to_fixed_point(p, event(), customer(), h, DAY0).permits_action
+
+
+def test_a_mandatory_notice_is_exempt_from_the_COUNT_cap_but_not_from_the_SPEND_cap():
+    """`exempt_from_count` is the one loosening in this repo, and it needs its own
+    bound or it is a hole. A cl.6(a) pre-transaction notification is not discretionary
+    outreach -- refusing to send it means refusing to debit at all -- but it still
+    reaches the customer and it still costs money, so the rolling spend budget is
+    what stops an unbounded stream of them."""
+    assert EXEMPT == {ActionType.SEND_PRE_DEBIT_NOTICE}
+    over_count = tuple(contact(DAY0 - timedelta(days=4 * (3 - i)))
+                       for i in range(3))
+    p = proposal(action_type=ActionType.SEND_PRE_DEBIT_NOTICE)
+    assert decide_to_fixed_point(p, event(), customer(),
+                                 history(contacts=over_count), DAY0).permits_action
+
+    cost = int(BUDGET["channel_cost_paise"]["sms"])
+    n = int(BUDGET["max_spend_paise"]) // cost + 1
+    # All INSIDE the rolling window -- spreading them over 60 days would put most of
+    # them outside it and the test would pass for the wrong reason.
+    over_spend = tuple(contact(DAY0 - timedelta(days=4, hours=i), cost=cost)
+                       for i in range(n))
+    v = decide_to_fixed_point(p, event(), customer(),
+                              history(contacts=over_spend), DAY0)
+    assert not v.permits_action and v.strictest is RuleName.OUTREACH_BUDGET
+
+
+def test_every_workflow_reaches_a_terminal_state_inside_the_horizon():
+    """The empirical form, over a real Arm C run rather than over a constructed
+    history. Every case old enough to have reached the write-off age either recovered
+    or was written off; none is still being worked at the end of the horizon."""
+    from src.core.config import cal
+    from src.core.enums import Arm, Outcome, RecordType
+    from src.harness import arms as arm_registry
+    from src.harness.runner import run, world_for
+
+    spec = world_for(7)
+    result = run(Arm.C, arm_registry.build(Arm.C), 7, spec=spec,
+                 gate=arm_registry.gate_for(Arm.C))
+    write_off_days = int(cal("tier0.write_off_after_days"))
+    # Three terminal states, all of them absorbing: the money arrived, we wrote it
+    # off, or we handed it to a human. HUMAN_HANDOFF counts -- an ambiguous event on
+    # a person's desk is finished as far as the agent is concerned, and the rupee
+    # value sitting in that bucket is reported rather than hidden.
+    TERMINAL_ACTIONS = {ActionType.WRITE_OFF.value, ActionType.HUMAN_HANDOFF.value}
+    terminal = {r.event_id for r in result.records
+                if (r.record_type is RecordType.OUTCOME
+                    and r.payload.get("outcome") == Outcome.RECOVERED.value)
+                or (r.record_type is RecordType.EXECUTION
+                    and r.payload.get("action_type") in TERMINAL_ACTIONS)}
+    open_forever = [c.event.event_id for c in spec.cases
+                    if c.day + write_off_days < spec.horizon_days
+                    and c.event.event_id not in terminal]
+    assert open_forever == [], (
+        f"{len(open_forever)} cases never reached a terminal state, e.g. "
+        f"{open_forever[:5]}")

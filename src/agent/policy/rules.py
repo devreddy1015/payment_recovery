@@ -22,6 +22,7 @@ from src.agent.policy.context import (
 )
 from src.core.enums import (
     ActionType,
+    ErrorReason,
     Channel,
     ChannelSeverity,
     ConsentBasis,
@@ -298,6 +299,59 @@ def dispute_hold(ctx: RuleContext) -> RuleOutcome | None:
 
 
 # --------------------------------------------------------------------------- #
+#  70  ISSUER_DOWN                  PLATFORM     confidence: PRIMARY
+# --------------------------------------------------------------------------- #
+
+def issuer_down(ctx: RuleContext) -> RuleOutcome | None:
+    """A bank technical error PLUS an active high-severity downtime for THAT
+    instrument means the failure is the bank's, not the customer's.
+
+    Suppress the contact, and do not consume a retry attempt -- which is
+    structurally true here rather than a promise, because a denied action never
+    reaches the executor and therefore never reaches the world's attempt counter.
+    Re-arms on its own when `payment.downtime.resolved` closes the window.
+
+    Razorpay's downtime side-channel carries per-instrument granularity: bank,
+    issuer, network, psp (including bhim), vpa_handle, card_type, flow. Matching on
+    the instrument rather than on the rail is the difference between suppressing the
+    47 customers whose bank is down and suppressing everyone on UPI.
+    """
+    p = ctx.params(RuleName.ISSUER_DOWN)
+    if ctx.event.error_reason != ErrorReason.BANK_TECHNICAL_ERROR.value:
+        return None
+    suppressing = set(p["severities_that_suppress"])
+    down = _matching_downtime(ctx, suppressing)
+    if down is None:
+        return None
+    return RuleOutcome(
+        Decision.DENY,
+        f"{down.downtime_id} severity={down.severity} covers "
+        f"{_instrument_label(ctx.event.instrument)}; the bank is down, not the customer")
+
+
+def _instrument_label(instrument) -> str:
+    return ",".join(f"{k}={v}" for k, v in sorted(instrument.items()) if k != "flow") \
+        or "instrument"
+
+
+def _matching_downtime(ctx: RuleContext, severities: set[str]):
+    """Match on a SHARED instrument key with an equal value. Both the failure and the
+    downtime name the instrument in the same key space, which is the whole reason the
+    downtime stream is worth carrying."""
+    for d in ctx.history.downtimes:
+        if d.method is not ctx.proposal.method or d.severity not in severities:
+            continue
+        if not d.covers(ctx.at):
+            continue
+        for k, v in ctx.event.instrument.items():
+            if k == "flow":
+                continue
+            if d.instrument.get(k) == v:
+                return d
+    return None
+
+
+# --------------------------------------------------------------------------- #
 #  60  TCCCPR_TRANSACTIONAL_WINDOW  REGULATORY   binds: sender
 # --------------------------------------------------------------------------- #
 
@@ -423,10 +477,14 @@ def outreach_budget(ctx: RuleContext) -> RuleOutcome | None:
     p = ctx.params(RuleName.OUTREACH_BUDGET)
     window = timedelta(days=int(p["window_days"]))
     recent = ctx.history.contacts_within(window)
-    if len(recent) >= int(p["max_contacts"]):
-        return RuleOutcome(Decision.DENY,
-                           f"{len(recent)} contacts in the rolling {window.days}d window, "
-                           f"cap {p['max_contacts']}")
+    exempt = {ActionType(a) for a in p.get("exempt_from_count", ())}
+    if ctx.proposal.action_type not in exempt:
+        discretionary = [c for c in recent if c.action_type not in exempt]
+        if len(discretionary) >= int(p["max_contacts"]):
+            return RuleOutcome(
+                Decision.DENY,
+                f"{len(discretionary)} discretionary contacts in the rolling "
+                f"{window.days}d window, cap {p['max_contacts']}")
     cost = int(p["channel_cost_paise"].get(ctx.proposal.channel.value, 0))
     spent = int(ctx.history.spend_within(window))
     if spent + cost > int(p["max_spend_paise"]):
@@ -564,6 +622,7 @@ PREDICATES: Mapping[RuleName, Predicate] = {
     RuleName.CARD_RETRY_UNAVAILABLE: card_retry_unavailable,
     RuleName.RAZORPAY_RECURRING_LIMIT_15K: razorpay_recurring_limit_15k,
     RuleName.DISPUTE_HOLD: dispute_hold,
+    RuleName.ISSUER_DOWN: issuer_down,
     RuleName.TCCCPR_TRANSACTIONAL_WINDOW: tcccpr_transactional_window,
     RuleName.LADDER_MONOTONE: ladder_monotone,
     RuleName.OUTREACH_BUDGET: outreach_budget,

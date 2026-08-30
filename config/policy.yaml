@@ -149,8 +149,7 @@ rules:
   - name: ISSUER_DOWN
     basis: PLATFORM
     severity: 70
-    enabled: false
-    pending_session: 4
+    enabled: true
     citation: "https://razorpay.com/docs/webhooks/payloads/payments/#payment-downtime"
     confidence: PRIMARY
     params:
@@ -204,14 +203,23 @@ rules:
     severity: 50
     enabled: true
     rationale: >
-      At most 3 contacts per customer per ROLLING 30 days, and a rolling spend cap.
+      At most 3 DISCRETIONARY contacts per customer per ROLLING 30 days, and a rolling
+      spend cap over ALL contacts.
       Calibrated to Razorpay's own published Payment Link reminder cap of a maximum of 3
       (razorpay.com/docs) -- that is a CALIBRATION SOURCE, not a legal citation, which is
       why this rule is BUSINESS and carries no citation field. Window is rolling, never
       calendar: a calendar reset creates the month-boundary burst the cap exists to prevent.
+
+      exempt_from_count exists because the number this rule is calibrated to is a cap on
+      REMINDERS. A cl.6(a) pre-transaction notification is not a reminder and it is not
+      discretionary: refusing to send it means refusing to debit at all. Counting a
+      mandatory notification against a discretionary-outreach cap made this rule STRICTER
+      than the thing it claims to be calibrated to. It still costs money and it is still
+      counted against max_spend_paise, because the customer still receives it.
     params:
       max_contacts: 3
       window_days: 30
+      exempt_from_count: [SEND_PRE_DEBIT_NOTICE]
       max_spend_paise: 1500
       channel_cost_paise:
         sms: 25

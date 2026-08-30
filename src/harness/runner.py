@@ -15,6 +15,7 @@ from typing import Sequence
 
 from src.agent.exec.executor import Executor
 from src.agent.policy.base import Gate, NullPolicy
+from src.harness.arms import gate_for as arm_gate_for
 from src.audit.projection import project_history
 from src.audit.sink import BROADCAST, MemorySink
 from src.core.enums import Arm, Outcome, RecordType
@@ -220,7 +221,7 @@ def run(arm: Arm, decider: Decider, seed: int, *, gate: Gate | None = None,
     knows about resume -- that is the whole point of there being one source of state.
     """
     spec = spec or world_for(seed)
-    gate = gate or NullPolicy()
+    gate = gate if gate is not None else arm_gate_for(arm)
     rid = make_run_id(prefix, seed)
     sink = sink if sink is not None else MemorySink()
     world = WorldRuntime(spec, arm, lambda key: derive(rid, arm.value, key))

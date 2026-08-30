@@ -211,8 +211,13 @@ def generate(seed: int, rng: random.Random) -> WorldSpec:
         cust_method[cid] = PaymentMethod(_pick(rng, sim["method_mix"]))
         cust_issuer[cid] = rng.choice(_ISSUERS)
 
-    cases = _generate_cases(seed, rng, sim, start, horizon, customers, cust_method, cust_issuer)
+    # Downtimes FIRST: an ISSUER_DOWN failure is CAUSED by an outage, so the outage
+    # has to exist before the failure can be placed inside it. Generating the two
+    # independently -- which is what this did until Session 4 -- means they never
+    # coincide, the suppression rule never fires, and its test passes vacuously.
     downtimes = _generate_downtimes(rng, sim, start, horizon)
+    cases = _generate_cases(seed, rng, sim, start, horizon, customers, cust_method,
+                            cust_issuer, downtimes)
 
     return WorldSpec(
         seed=seed, start=start, horizon_days=horizon, customers=customers,
@@ -226,6 +231,7 @@ def _generate_cases(
     customers: Mapping[CustomerId, Customer],
     cust_method: Mapping[CustomerId, PaymentMethod],
     cust_issuer: Mapping[CustomerId, str],
+    downtimes: Sequence[DowntimeWindow],
 ) -> list[Case]:
     lam = float(cal("failure_arrival.events_per_customer_horizon"))
     reason_mix = load_yaml("calibration.yaml")["failure_reason_mix"]
@@ -263,6 +269,27 @@ def _generate_cases(
                               min(int(amt["max_paise"]), rupees_val * 100)))
 
             reason = FailureReason(_pick(rng, reason_mix[method.value]["value"]))
+
+            # An outage failure is placed INSIDE an open window for its own rail, and
+            # inherits that window's instrument. Otherwise the downtime side-channel
+            # correlates with nothing and ISSUER_DOWN can never fire.
+            issuer = cust_issuer[cid]
+            if reason is FailureReason.ISSUER_DOWN:
+                candidates = [d for d in downtimes if d.method is method]
+                if candidates:
+                    d = candidates[rng.randrange(len(candidates))]
+                    span = ((d.resolved_at or d.started_at) - d.started_at).total_seconds()
+                    occurred = d.started_at + timedelta(seconds=rng.random() * max(span, 60))
+                    day = (occurred.date() - start.date()).days
+                    if not 0 <= day < horizon:
+                        occurred = d.started_at
+                        day = max(0, min(horizon - 1,
+                                         (occurred.date() - start.date()).days))
+                    issuer = next((v for k, v in d.instrument.items() if k != "flow"),
+                                  issuer)
+                else:
+                    reason = FailureReason.PLATFORM_ERROR
+
             err_reason, err_source, err_step, err_code, err_desc = REASON_ENVELOPE[reason]
 
             # Razorpay's four documented catch-alls. Emitted INSTEAD of the specific
@@ -295,7 +322,6 @@ def _generate_cases(
                 else (Surface.INVOICE_OVERDUE if is_invoice else Surface.PAYMENT_FAILURE)
             )
 
-            issuer = cust_issuer[cid]
             event = FailureEvent(
                 event_id=eid, surface=surface, customer_id=cid, occurred_at=occurred,
                 amount_paise=paise, method=method,

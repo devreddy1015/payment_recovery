@@ -23,7 +23,7 @@
     "proposer": "tier0.v3"
   },
   "policy": {
-    "rules_evaluated": 15,
+    "rules_evaluated": 16,
     "fired": [
       {
         "rule": "UPI_AUTOPAY_EXECUTION_WINDOW", "decision": "MODIFY", "severity": 25,

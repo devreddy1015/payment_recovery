@@ -170,13 +170,21 @@ PASS/FAIL and generated-case counts.
 | **I4** DEBIT_ELIGIBILITY | No retry on a terminal mandate reason, at `auth_attempts == 4`, without a pre-debit notice ≥24h earlier, above ₹15,000 on a Cards/UPI recurring rail, or on a domestic card post-exhaustion. | [`test_i4_debit_eligibility.py`](tests/invariants/test_i4_debit_eligibility.py) |
 | **I5** BOUNDED_ESCALATION | Contact caps, cooldowns, a rolling-30-day spend budget in paise, and a monotone non-decreasing intrusiveness ladder that never skips an enabled rung. VOICE never executes. Every workflow terminates. | [`test_i5_bounded_escalation.py`](tests/invariants/test_i5_bounded_escalation.py) |
 | **I6** EXACTLY_ONCE | Under any permutation, duplication, truncation or crash-and-resume, the canonical projection is identical to the duplicate-free run. | [`test_i6_exactly_once.py`](tests/invariants/test_i6_exactly_once.py) |
-| **I7** GROUNDED_LANGUAGE | No numeral (ASCII **or** Devanagari), amount, date, percentage or commitment token in any rendered body that is not in the validated slot values. | *Session 6 — not yet green, and `make prove` shows it red.* |
+| **I7** GROUNDED_LANGUAGE | No numeral (ASCII **or** Devanagari ०–९), amount, date, percentage or commitment token in any rendered body that is not in the validated slot values. Structural, not filtered: the model's response schema has two fields, `template_id` and `slot_names`, and neither can carry a value. | [`test_i7_grounded_language.py`](tests/invariants/test_i7_grounded_language.py) |
 | **I8** CONTENT_CLASS_INTEGRITY | A promotional token reclassifies Service → Promotional (TCCCPR cl.(au) second proviso) and yields DENY for a fully-blocked recipient on inferred consent. | [`test_i8_content_class.py`](tests/invariants/test_i8_content_class.py) |
 | **I9** SIM_FIREWALL *(epistemic)* | No module under `src.agent.*` may transitively import `src.sim.*`, and no ground-truth field appears in any event schema the agent receives. | [`test_i9_sim_firewall.py`](tests/arch/test_i9_sim_firewall.py) |
 
-**8 of 9 are green today.** I7 is red because the language layer lands in Session 6, and
-`make prove` shows it red rather than hiding it. A scoreboard that only ever displays green is
-not a scoreboard.
+**All nine are green.** `make prove` runs them live and prints the generated-case counts.
+
+**One of them was not, and the story is in [`POSTMORTEM.md`](POSTMORTEM.md).** A
+`HUMAN_HANDOFF` — a human collections agent — could reach a customer who had revoked consent,
+because `HUMAN_HANDOFF` was on the escalation ladder but not in `CONTACT_ACTIONS`, so the ladder
+governed it and the consent rule never saw it. It ran for a whole simulated horizon with all nine
+tests green, and it was found by a *second* checker,
+[`src/eval/verify.py`](src/eval/verify.py), which re-derives the invariants from the audit log
+instead of asking the policy engine. The property tests could not have found it at any number of
+examples: the Hypothesis strategy drew from the same list the production code branched on, so the
+test and the bug shared a premise.
 
 I9 is *epistemic, not safety* — it protects the measurement, not a customer — and it is listed
 with the others and labelled as such, because it is the claim that converts "your metrics are

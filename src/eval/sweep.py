@@ -84,8 +84,8 @@ def scenarios() -> tuple[Scenario, ...]:
     )
 
 
-def _one(args) -> tuple[str, Arm, int, float, int]:
-    """(scenario, arm, seed) -> recovered rupees and log-verified violations."""
+def _one(args) -> tuple[str, Arm, int, dict, int]:
+    """(scenario, arm, seed) -> recovered rupees PER RAIL and log-verified violations."""
     label, arm, seed, calibration, strip = args
     with overrides(calibration):
         spec = world_for(seed)
@@ -93,8 +93,10 @@ def _one(args) -> tuple[str, Arm, int, float, int]:
             spec = replace(spec, downtimes=())
         result = run(arm, arm_registry.build(arm), seed, spec=spec,
                      gate=arm_registry.gate_for(arm))
-    return (label, arm, seed, result.metrics.pooled.recovered_paise / 100.0,
-            verify(result.records).total)
+    m = result.metrics
+    by_rail = {r: v.recovered_paise / 100.0 for r, v in m.by_rail.items()}
+    by_rail["pooled"] = m.pooled.recovered_paise / 100.0
+    return (label, arm, seed, by_rail, verify(result.records).total)
 
 
 def _map(tasks):
@@ -116,29 +118,48 @@ class CrossoverPoint:
 
 
 def crossover(seeds: int = SWEEP_SEEDS,
-              points: Sequence[float] = CROSSOVER_POINTS) -> list[CrossoverPoint]:
+              points: Sequence[float] = CROSSOVER_POINTS,
+              rails: Sequence[str] = ("pooled", "upi_autopay")) -> dict[str, list[CrossoverPoint]]:
+    """One sweep, read out per rail.
+
+    Pooled is reported because it is the number a buyer asks for; `upi_autopay` is
+    reported because pooled averages over four incumbents and on this world the
+    pooled series has no separation to lose at any swept point. A crossover chart
+    with nothing to cross is not a finding, it is an artefact of pooling, and saying
+    so is cheaper than pretending otherwise.
+    """
     tasks = [(f"organic={p}", arm, s, {"organic_recovery.base_rate_30d": p}, False)
              for p in points for arm in (Arm.B, Arm.C) for s in range(1, seeds + 1)]
     rows = _map(tasks)
-    out = []
-    for p in points:
-        b = [r for (lab, arm, _s, r, _v) in rows
-             if lab == f"organic={p}" and arm is Arm.B]
-        c = [r for (lab, arm, _s, r, _v) in rows
-             if lab == f"organic={p}" and arm is Arm.C]
-        out.append(CrossoverPoint(p, paired_bootstrap(
-            c, b, derive("crossover", p), iterations=4000)))
+    out: dict[str, list[CrossoverPoint]] = {}
+    for rail in rails:
+        series = []
+        for p in points:
+            b = [r.get(rail, 0.0) for (lab, arm, _s, r, _v) in rows
+                 if lab == f"organic={p}" and arm is Arm.B]
+            c = [r.get(rail, 0.0) for (lab, arm, _s, r, _v) in rows
+                 if lab == f"organic={p}" and arm is Arm.C]
+            series.append(CrossoverPoint(p, paired_bootstrap(
+                c, b, derive("crossover", rail, p), iterations=4000)))
+        out[rail] = series
     return out
 
 
 def crossover_rate(points: Sequence[CrossoverPoint]) -> float | None:
-    """The lowest swept organic rate at which the paired CI first includes zero.
+    """The lowest swept organic rate at which a real advantage DISAPPEARS.
 
-    Returns None when every point excludes zero -- which is a real answer, and a more
-    honest one than interpolating a crossover the sweep never observed.
+    Scans upward and returns the first point whose CI includes zero (or whose delta
+    has gone negative) **after** at least one point showed a significant positive
+    advantage. Returning a rate from a series that never had an advantage to lose
+    would manufacture a crossover the sweep never observed, so that case returns None
+    and the report says there was no separation at any swept point.
     """
+    seen_advantage = False
     for p in points:
-        if not p.result.excludes_zero or p.result.mean_delta < 0:
+        if p.result.excludes_zero and p.result.mean_delta > 0:
+            seen_advantage = True
+            continue
+        if seen_advantage:
             return p.organic_rate
     return None
 

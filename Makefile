@@ -2,7 +2,7 @@ PY := .venv/bin/python
 SEEDS ?= 30
 ARMS  ?= A,B
 
-.PHONY: help test prove eval demo demo-frame demo-live report chaos check-glyphs refresh-cache lint
+.PHONY: help test prove eval demo demo-frame demo-live report chaos check-glyphs refresh-cache lint regdoc explain
 
 help:
 	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | column -t -s "$$(printf '\t')"
@@ -35,6 +35,12 @@ check-glyphs:    ## fail if the demo would render tofu or break the 80-col grid
 
 refresh-cache:   ## re-record the LLM cache (then COMMIT the new entries)
 	RECOVERY_LLM=record $(PY) -m pytest tests/unit -q -k llm
+
+regdoc:          ## regenerate docs/REGULATIONS.md from config/policy.yaml
+	@$(PY) -m src.ui.regdoc
+
+explain:         ## print the rule ladder for a proposal  (make explain P=<file>)
+	@$(PY) -m recovery explain --proposal $(or $(P),tests/fixtures/aggressive_retry.json)
 
 lint:            ## import-linter contracts
 	.venv/bin/lint-imports --config setup.cfg

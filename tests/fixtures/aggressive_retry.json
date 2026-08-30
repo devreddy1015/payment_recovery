@@ -1,0 +1,39 @@
+{
+  "now": "2026-09-01T20:40:00+05:30",
+  "customer": {
+    "customer_id": "cust_3391",
+    "name": "Priya Sharma",
+    "consent_basis": "INFERRED",
+    "preference_status": "UNREGISTERED",
+    "contract_status": "SUBSISTING"
+  },
+  "event": {
+    "event_id": "evt_10427",
+    "surface": "MANDATE_DEBIT_FAILURE",
+    "occurred_at": "2026-08-31T16:40:00+05:30",
+    "amount_paise": 499900,
+    "method": "upi_autopay",
+    "subscription_id": "sub_88213",
+    "error_code": "BAD_REQUEST_ERROR",
+    "error_source": "customer",
+    "error_step": "payment_debit_response",
+    "error_reason": "insufficient_funds",
+    "mandate_state": "active",
+    "notification_object_present": true,
+    "merchant_name": "Vaayu Fitness"
+  },
+  "proposal": {
+    "action_type": "RETRY_DEBIT",
+    "scheduled_at": "2026-09-01T20:40:00+05:30",
+    "amount_paise": 499900,
+    "channel": "none",
+    "severity_rung": "SILENT_RETRY",
+    "purpose": "TRANSACTIONAL",
+    "attempt_index": 1,
+    "method": "upi_autopay",
+    "proposer": "tier0.v3"
+  },
+  "history": {
+    "last_pre_debit_notice_at": "2026-09-01T16:40:00+05:30"
+  }
+}

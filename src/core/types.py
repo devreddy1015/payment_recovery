@@ -214,6 +214,17 @@ class FiredRule:
     binds: Binds
     detail: str
     confidence: Confidence | None = None
+    effective_date: str = ""
+
+    @property
+    def effective_pretty(self) -> str:
+        """`2026-04-21` -> `21 Apr 2026`. The frame reads to a human, not a parser."""
+        if not self.effective_date:
+            return ""
+        y, m, d = self.effective_date.split("-")
+        months = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+        return f"{int(d)} {months[int(m) - 1]} {y}"
 
 
 @dataclass(frozen=True, slots=True)

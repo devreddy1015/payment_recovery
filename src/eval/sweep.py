@@ -186,8 +186,10 @@ def misspecification(seeds: int = SWEEP_SEEDS) -> list[ScenarioResult]:
     rows = _map(tasks)
     out = []
     for sc in scens:
-        b = [r for (lab, arm, _s, r, _v) in rows if lab == sc.name and arm is Arm.B]
-        c = [r for (lab, arm, _s, r, _v) in rows if lab == sc.name and arm is Arm.C]
+        b = [r["pooled"] for (lab, arm, _s, r, _v) in rows
+             if lab == sc.name and arm is Arm.B]
+        c = [r["pooled"] for (lab, arm, _s, r, _v) in rows
+             if lab == sc.name and arm is Arm.C]
         vc = sum(v for (lab, arm, _s, _r, v) in rows if lab == sc.name and arm is Arm.C)
         res = paired_bootstrap(c, b, derive("misspec", sc.name), iterations=4000)
         out.append(ScenarioResult(sc, res.pct, res.lo, res.hi, res.wins, res.n, vc))

@@ -22,29 +22,47 @@ from src.harness.runner import run, world_for
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = ROOT / "docs" / "RESULTS.md"
-ARMS = (Arm.A, Arm.B, Arm.C, Arm.D)
+#: B-prime runs LAST within a seed because its contact budget is Arm C's realised
+#: per-customer count at that same seed. That dependency is why the unit of
+#: parallelism is the SEED and not the (arm, seed) pair.
+ARMS = (Arm.A, Arm.B, Arm.C, Arm.D, Arm.B_PRIME)
 DEFAULT_SEEDS = 30
 
 
-def _one(args: tuple[Arm, int]):
-    arm, seed = args
-    return run(arm, arm_registry.build(arm), seed, spec=world_for(seed),
-               gate=arm_registry.gate_for(arm)).metrics
+def _one(seed: int) -> dict[Arm, object]:
+    """Every arm at one seed, on ONE shared world. Arm C runs before B-prime because
+    B-prime spends C's realised contact budget."""
+    from src.harness.arms import ArmBPrime, realised_contact_budget
+
+    spec = world_for(seed)
+    out: dict[Arm, object] = {}
+    c_records = None
+    for arm in (Arm.A, Arm.B, Arm.C, Arm.D):
+        r = run(arm, arm_registry.build(arm), seed, spec=spec,
+                gate=arm_registry.gate_for(arm))
+        out[arm] = r.metrics
+        if arm is Arm.C:
+            c_records = r.records
+    budget = realised_contact_budget(c_records or ())
+    out[Arm.B_PRIME] = run(Arm.B_PRIME, ArmBPrime(budget), seed, spec=spec,
+                           gate=arm_registry.gate_for(Arm.B_PRIME)).metrics
+    return out
 
 
 def collect(seeds: int, jobs: int = 0) -> dict[Arm, list]:
-    """Runs are independent and deterministic per (arm, seed), so a process pool
-    changes the wall clock and nothing else."""
-    tasks = [(a, s) for a in ARMS for s in range(1, seeds + 1)]
+    """Parallel over SEEDS, not over (arm, seed): B-prime depends on C at the same
+    seed, and every arm must share one world for the comparison to be paired."""
     jobs = jobs or min(os.cpu_count() or 1, 8)
-    if jobs > 1:
+    todo = list(range(1, seeds + 1))
+    if jobs > 1 and len(todo) > 1:
         with futures.ProcessPoolExecutor(max_workers=jobs) as pool:
-            results = list(pool.map(_one, tasks, chunksize=1))
+            results = list(pool.map(_one, todo, chunksize=1))
     else:
-        results = [_one(t) for t in tasks]
+        results = [_one(s) for s in todo]
     out: dict[Arm, list] = {a: [] for a in ARMS}
-    for (a, _s), m in zip(tasks, results):
-        out[a].append(m)
+    for per_seed in results:
+        for a in ARMS:
+            out[a].append(per_seed[a])
     return out
 
 
@@ -86,9 +104,10 @@ def render(seeds: int = DEFAULT_SEEDS) -> str:
     ]
     labels = {Arm.A: "A  no intervention (control)",
               Arm.B: "B  Razorpay default (per rail)",
+              Arm.B_PRIME: "B' volume-matched to C",
               Arm.C: "C  Control Arm",
               Arm.D: "D  gate removed"}
-    for a in ARMS:
+    for a in (Arm.A, Arm.B, Arm.B_PRIME, Arm.C, Arm.D):
         pooled = [m.pooled for m in metrics[a]]
         contacts = sum(p.contacts for p in pooled)
         rec_n = sum(p.recovered_count for p in pooled)
@@ -121,12 +140,29 @@ def render(seeds: int = DEFAULT_SEEDS) -> str:
              f"| {pooled_cb.wins}/{pooled_cb.n} | p={pooled_cb.sign_p:.4f} | "
              f"{sum(m.pooled.contacts for m in metrics[Arm.C]) / max(sum(m.pooled.contacts for m in metrics[Arm.B]), 1):.2f}x |")
 
+    cbp = _paired(metrics, Arm.C, Arm.B_PRIME)
     dc = _paired(metrics, Arm.D, Arm.C)
     breaches = {}
     for m in metrics[Arm.D]:
         for rule, n in m.pooled.breaches_by_rule.items():
             breaches[rule] = breaches.get(rule, 0) + n
     L += [
+        "",
+        "## Volume-matched: Arm C against Arm B-prime",
+        "",
+        "Arm B-prime is Razorpay's cadence spending Arm C's **realised** per-customer",
+        "contact budget. It exists to answer one reframing, and it is the reframing a",
+        "good reviewer reaches for first: *\"your lift is not diagnostic intelligence,",
+        "it is just more messages.\"*",
+        "",
+        f"- **{cbp.pct:+.1f}%** (95% CI [{cbp.lo:+,.0f}, {cbp.hi:+,.0f}] Rs/seed, "
+        f"{cbp.wins}/{cbp.n} seeds, sign test p={cbp.sign_p:.4f}).",
+        "- At matched contact volume the remaining difference is decision quality:",
+        "  which action, on which rail, at which hour, to which customer.",
+        "- On this world the reframing points the other way anyway -- Arm C sends "
+        "**fewer**",
+        "  messages than Arm B, not more -- but the control has to exist to be able to",
+        "  say so.",
         "",
         "## The price of the gate: Arm D against Arm C",
         "",

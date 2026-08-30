@@ -14,9 +14,10 @@ with the same true failure cause on the same day. The estimator is therefore on 
 | arm | events | recovered n | recovered | contacts/rec | channel spend | breaches |
 |---|---:|---:|---:|---:|---:|---:|
 | A  no intervention (control) | 1,200 | 189 | Rs 4,13,029.36 | 0.00 | Rs 0 | 0 |
-| B  Razorpay default (per rail) | 1,200 | 597 | Rs 12,80,275.63 | 3.25 | Rs 336.69 | 0 |
-| C  Control Arm | 1,200 | 594 | Rs 12,64,171.06 | 1.41 | Rs 329.67 | 0 |
-| D  gate removed | 1,200 | 783 | Rs 16,65,172.93 | 4.30 | Rs 6,739.50 | 6,029 |
+| B  Razorpay default (per rail) | 1,200 | 600 | Rs 12,85,520.33 | 3.22 | Rs 333.55 | 0 |
+| B' volume-matched to C | 1,200 | 460 | Rs 9,81,532.63 | 1.50 | Rs 123.02 | 0 |
+| C  Control Arm | 1,200 | 586 | Rs 12,49,644.73 | 1.31 | Rs 310.22 | 0 |
+| D  gate removed | 1,200 | 783 | Rs 16,64,478.16 | 4.28 | Rs 43,363.43 | 6,371 |
 
 ## The headline: Arm C against Arm B, paired bootstrap 95% CI
 
@@ -25,11 +26,25 @@ only thing worth knowing.
 
 | rail | lift | 95% CI on the delta (Rs/seed) | seeds favouring C | sign test | contacts |
 |---|---:|---|---:|---:|---:|
-| `card_subscription` | **-45.2%** | [-264,066, -231,731] | 0/30 | p=0.0000 | 0.29x |
-| `emandate` | **+17.2%** | [+23,841, +44,552] | 25/30 | p=0.0003 | 0.45x |
-| `payment_link` | **+21.4%** | [+18,836, +31,774] | 28/30 | p=0.0000 | 0.23x |
-| `upi_autopay` | **+41.4%** | [+155,632, +188,415] | 30/30 | p=0.0000 | 0.76x |
-| **pooled** | **-1.3%** | [-45,782, +12,638] | 14/30 | p=0.8555 | 0.43x |
+| `card_subscription` | **-46.0%** | [-268,674, -235,741] | 0/30 | p=0.0000 | 0.27x |
+| `emandate` | **+17.8%** | [+25,201, +45,499] | 26/30 | p=0.0001 | 0.41x |
+| `payment_link` | **+18.5%** | [+16,781, +28,907] | 27/30 | p=0.0000 | 0.22x |
+| `upi_autopay` | **+37.9%** | [+141,116, +174,466] | 30/30 | p=0.0000 | 0.70x |
+| **pooled** | **-2.8%** | [-65,685, -6,950] | 10/30 | p=0.0987 | 0.40x |
+
+## Volume-matched: Arm C against Arm B-prime
+
+Arm B-prime is Razorpay's cadence spending Arm C's **realised** per-customer
+contact budget. It exists to answer one reframing, and it is the reframing a
+good reviewer reaches for first: *"your lift is not diagnostic intelligence,
+it is just more messages."*
+
+- **+27.3%** (95% CI [+242,155, +294,817] Rs/seed, 30/30 seeds, sign test p=0.0000).
+- At matched contact volume the remaining difference is decision quality:
+  which action, on which rail, at which hour, to which customer.
+- On this world the reframing points the other way anyway -- Arm C sends **fewer**
+  messages than Arm B, not more -- but the control has to exist to be able to
+  say so.
 
 ## The price of the gate: Arm D against Arm C
 
@@ -37,19 +52,19 @@ Arm D is Arm C with **one substituted collaborator** -- the policy gate replaced
 a null gate that always allows. The decider is identical, asserted by identity in
 `tests/unit/test_arm_c_and_d.py::test_arm_d_adds_no_behaviour_to_the_decider`.
 
-- Arm D recovers **+31.7%** more than Arm C (95% CI [+385,097, +415,896] Rs/seed, 30/30 seeds).
-- Arm D commits **6,029 breaches of encoded policy rules per seed**, broken out below. Arm C commits zero.
+- Arm D recovers **+33.2%** more than Arm C (95% CI [+399,959, +429,444] Rs/seed, 30/30 seeds).
+- Arm D commits **6,371 breaches of encoded policy rules per seed**, broken out below. Arm C commits zero.
 
 | rule breached | per seed |
 |---|---:|
-| `COOLDOWN_ACTIVE` | 2,835 |
-| `OUTREACH_BUDGET` | 2,426 |
-| `CONSENT_REVOKED_90D` | 248 |
-| `TCCCPR_BLOCKED_PREFERENCE` | 229 |
-| `PROMISE_ACTIVE` | 211 |
-| `DISPUTE_HOLD` | 62 |
+| `COOLDOWN_ACTIVE` | 2,880 |
+| `OUTREACH_BUDGET` | 2,655 |
+| `CONSENT_REVOKED_90D` | 258 |
+| `TCCCPR_BLOCKED_PREFERENCE` | 241 |
+| `PROMISE_ACTIVE` | 220 |
+| `DISPUTE_HOLD` | 60 |
+| `LADDER_MONOTONE` | 46 |
 | `ISSUER_DOWN` | 12 |
-| `LADDER_MONOTONE` | 6 |
 
 **These are breaches of my encoded predicates on a synthetic population**, counted by
 the same code that asserts in CI. Not a legal finding, and this repo never says
@@ -58,7 +73,7 @@ otherwise. Arm B is scoped out of this counter -- see `docs/METRICS.md`.
 ## Diagnostics
 
 - Tier-0 coverage is measured against the ambiguous share **pre-registered at 0.18** in `config/simulator.yaml` before the classifier was written.
-- Arm C escalated **215** events per seed to a human, with **Rs 4,61,580.93** of at-risk revenue sitting in that bucket. Reported, not hidden.
+- Arm C escalated **136** events per seed to a human, with **Rs 2,92,844.03** of at-risk revenue sitting in that bucket. Reported, not hidden.
 - **11** contacts per seed suppressed because the bank was down, not the customer.
-- Arm C opt-outs: **2.4** per seed on 838 contacts; Arm B: **7.6** on 1,943.
+- Arm C opt-outs: **2.3** per seed on 766 contacts; Arm B: **7.5** on 1,931.
 

@@ -11,18 +11,21 @@ from __future__ import annotations
 
 import html
 import subprocess
-from datetime import datetime
 from pathlib import Path
 
 from src.core.config import load_yaml
 from src.core.enums import Arm
-from src.core.types import IST, Money, rupees_short
+from src.core.types import Money, rupees_short
 from src.eval import charts
 from src.eval.headline import ARMS, _paired, collect
 from src.eval.sweep import SWEEP_SEEDS, crossover, crossover_rate, misspecification
+from src.harness.clock import wall_now
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "out" / "report.html"
+#: A committed copy, so a reviewer can open the artifact without a four-minute build.
+#: It carries its own git SHA and timestamp, so staleness is visible rather than silent.
+COMMITTED = ROOT / "docs" / "report.html"
 HEADLINE_SEEDS = 30
 CROSSOVER_SEEDS = 12
 
@@ -274,7 +277,7 @@ def build_report() -> int:
         "accounting reads <code>response.usage</code> and would be non-zero the moment "
         "a call is recorded; it is never estimated.</p>",
         "</div>",
-        f"<footer>Generated {datetime.now(IST):%Y-%m-%d %H:%M} IST &middot; "
+        f"<footer>Generated {wall_now():%Y-%m-%d %H:%M} IST &middot; "
         f"git {_sha()} &middot; headline {seeds} seeds, crossover {CROSSOVER_SEEDS}, "
         f"sweep {SWEEP_SEEDS} &middot; RECOVERY_LLM=replay &middot; "
         f"self-contained build artifact: no server, no state, no framework</footer>",
@@ -285,5 +288,7 @@ def build_report() -> int:
         "<!doctype html><meta charset='utf-8'>"
         "<title>Control Arm &mdash; measurement report</title>"
         f"<style>{CSS}</style>" + "".join(body), encoding="utf-8")
-    print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} KB)")
+    COMMITTED.write_text(OUT.read_text(encoding="utf-8"), encoding="utf-8")
+    print(f"wrote {OUT.relative_to(ROOT)} and {COMMITTED.relative_to(ROOT)} "
+          f"({OUT.stat().st_size // 1024} KB)")
     return 0

@@ -23,6 +23,16 @@ from src.eval.headline import DEFAULT_SEEDS, TARGET, render
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
+#: Both GENERATED artifacts. A README number must appear in one of them, because a
+#: number that appears in neither is a number no run produced.
+REPORT = ROOT / "docs" / "report.html"
+
+
+def _generated() -> str:
+    out = TARGET.read_text(encoding="utf-8")
+    if REPORT.exists():
+        out += REPORT.read_text(encoding="utf-8")
+    return out
 
 #: Numbers in the README that are prose, not results: rule severities, clause
 #: numbers, dates, config values and counts that other tests already pin.
@@ -39,9 +49,10 @@ def _percentages(text: str) -> set[str]:
 
 def test_every_headline_percentage_in_the_readme_is_in_the_generated_results():
     readme = README.read_text(encoding="utf-8")
-    results = TARGET.read_text(encoding="utf-8")
+    results = _generated()
     # The README uses a Unicode minus in the table; the generator emits ASCII.
-    normalise = lambda s: s.replace("−", "-")
+    def normalise(x: str) -> str:
+        return x.replace("−", "-").replace("&minus;", "-")
     missing = sorted(p for p in _percentages(readme)
                      if normalise(p) not in normalise(results))
     assert missing == [], (
@@ -51,7 +62,7 @@ def test_every_headline_percentage_in_the_readme_is_in_the_generated_results():
 
 def test_the_confidence_intervals_in_the_readme_are_in_the_generated_results():
     readme = README.read_text(encoding="utf-8").replace("−", "-")
-    results = TARGET.read_text(encoding="utf-8")
+    results = _generated()
     intervals = re.findall(r"\[[+-][\d,]+, [+-][\d,]+\]", readme)
     assert intervals, "the README must quote at least one interval"
     missing = [i for i in intervals if i not in results]
@@ -108,3 +119,34 @@ def test_the_generated_results_match_a_fresh_run():
             got.splitlines(), want.splitlines(),
             "docs/RESULTS.md", "fresh run", lineterm=""))[:40])
         raise AssertionError("docs/RESULTS.md is stale; run `make results`\n" + diff)
+
+
+def test_the_committed_report_exists_and_is_self_contained():
+    """`make report` writes out/report.html and a committed copy. Self-contained
+    means no server, no framework, no external asset: every chart is a base64 PNG in
+    the file. A reviewer opens it from a clone with no build step."""
+    assert REPORT.exists(), "run `make report`"
+    html = REPORT.read_text(encoding="utf-8")
+    assert html.count("data:image/png;base64,") >= 4
+    assert "<script" not in html.lower(), "a build artifact needs no javascript"
+    assert "http://" not in html and "https://" not in html.replace("https://razorpay", "")
+    assert "git " in html, "the report must carry the SHA it was built from"
+
+
+def test_the_report_states_what_the_breach_count_is_not():
+    """The one sentence that stops the Arm D chart being read as a legal finding."""
+    html = REPORT.read_text(encoding="utf-8")
+    assert "It is not a legal finding" in html
+    assert "MY predicates on a synthetic population" in html
+
+
+def test_the_misspecification_column_reads_zero_in_the_report():
+    """"The safety result does not depend on my failure model being right" is the
+    load-bearing claim of that table. If a scenario ever shows a non-zero violation
+    count, the README sentence is false and this test says so."""
+    html = REPORT.read_text(encoding="utf-8")
+    tail = html.split("What survives the world being wrong", 1)[1]
+    table = tail.split("</table>", 1)[0]
+    cells = re.findall(r"<td class='(good|bad)'>(\d+)</td>", table)
+    assert cells, "no violation column found in the misspecification table"
+    assert all(cls == "good" and n == "0" for cls, n in cells), cells

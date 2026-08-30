@@ -275,3 +275,47 @@ AutoPay from +32.2% to +41.4%. I did not go looking for it — I went looking fo
 disagreed with its own calibration — but the numbers in the README moved because of it, and the
 generated `docs/RESULTS.md` plus the two tests that diff the README against it are what made
 that visible rather than silent.
+
+## 2026-08-30 — a human collections agent could phone a customer who had opted out
+
+**Where:** every rule gated on `ctx.is_contact`; found by `src/eval/verify.py`, not by any test
+**What happened:** the new log-level verifier reported Arm C at 101 violations — 100 over the
+contact cap and **one contact after an opt-out**. Every invariant test was green.
+**Why:** `CONTACT_ACTIONS` is `{SEND_PRE_DEBIT_NOTICE, SEND_MESSAGE, SEND_PAYMENT_LINK,
+SEND_REAUTH_LINK}`. `HUMAN_HANDOFF` is not in it — reasonably, since a handoff is not a message.
+But `HUMAN_HANDOFF` *is* rung 4 on the intrusiveness ladder, so `LADDER_MONOTONE` governed it
+while `CONSENT_REVOKED_90D`, `OUTREACH_BUDGET`, `COOLDOWN_ACTIVE` and `TCCCPR_TIME_BAND` did not.
+The gap was exactly the shape of a human collections agent phoning a customer who had opted out
+on 7 September, on 3 October.
+**Fix:** a new `ctx.is_outreach` (anything that reaches the customer, `HUMAN_HANDOFF` included)
+replaces `ctx.is_contact` in all eight rules that govern reaching a customer. `is_contact`
+survives only where a rule is genuinely about message content.
+**Why the tests missed it:** every invariant test drives the gate and asks it whether it was
+right. If the gate's *scope* is wrong, a test built on the gate is wrong in the same direction.
+`src/eval/verify.py` re-derives the properties from the recorded log using `ActionType`, and it
+found the hole on its first run.
+**What it cost:** 40 minutes, including the second gap below.
+**What it changed about how I build:** I now have two checkers with different epistemics, and
+that was not the plan — `verify.py` was written for the misspecification sweep's violation
+column. It has already justified itself twice over. A checker that shares its premises with the
+thing it checks is a consistency test, not a verification.
+
+## 2026-08-30 — a message rescheduled into tomorrow was sent tonight
+
+**Where:** `src/harness/runner.py`, same verifier run
+**What happened:** contacts executing with a `scheduled_at` after an opt-out that logically
+preceded them.
+**Why:** the executor stamped `executed_at = scheduled_at` and acted immediately. So a MODIFY
+that moved a message into a permitted window *tomorrow* was performed at tonight's tick — and if
+the customer opted out later that same evening, the message had, in logical time, been sent after
+the opt-out. The quiet-hours reschedule was real; the execution semantics were not.
+**Fix:** the harness DEFERS. An action scheduled for a later day is not executed today; it is
+re-decided on the day it lands, against the history as it stands then. Within a day an action may
+be placed at any hour, because the tick is one decision instant for the whole day. Arm B's
+Payment Link reminders moved from "tomorrow 11:00" to "today 11:00" as a consequence, which is
+what Razorpay's documented cadence actually does.
+**What it cost:** 20 minutes, and roughly 2% of Arm C's recovered rupees — a reschedule that used
+to fire immediately now waits a day and sometimes loses the race to organic recovery.
+**What it changed about how I build:** "schedule" and "execute" were the same verb in this
+codebase and I had not noticed, because until Session 8 nothing checked the log for temporal
+coherence. A MODIFY that reschedules is only honest if something actually waits.

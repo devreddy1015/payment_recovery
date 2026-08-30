@@ -27,3 +27,18 @@ def day_instants(start: datetime, horizon_days: int) -> list[datetime]:
             hour=t.hour, minute=t.minute, second=0, microsecond=0, tzinfo=IST)
         for d in range(horizon_days)
     ]
+
+
+def wall_now() -> datetime:
+    """The ONLY wall-clock read in the repo, and it is for build artifacts.
+
+    A report needs a "generated at" stamp and a log record needs a `wall_ts`. Neither
+    is a decision input: `wall_ts` is excluded from every hash and every comparison,
+    and the report timestamp is provenance for a human reading the file.
+
+    It lives here because the alternative is an exemption in
+    `tests/arch/test_no_wall_clock.py`, and a rule with an exemption list stops being
+    a rule. Routing the one legitimate case through the clock owner keeps the AST
+    sweep absolute.
+    """
+    return datetime.now(IST)

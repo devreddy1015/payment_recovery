@@ -2,7 +2,7 @@ PY := .venv/bin/python
 SEEDS ?= 30
 ARMS  ?= A,B
 
-.PHONY: help test prove eval demo demo-frame demo-live report chaos check-glyphs refresh-cache lint regdoc explain chaos-duplicate run tail replay results demo-hinglish replay-first outreach outreach-adversarial demo-ladder parse-eval
+.PHONY: help test prove eval demo demo-frame demo-live report chaos check-glyphs refresh-cache lint regdoc explain chaos-duplicate run tail replay results demo-hinglish replay-first outreach outreach-adversarial demo-ladder parse-eval sweep
 
 help:
 	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | column -t -s "$$(printf '\t')"
@@ -33,7 +33,11 @@ demo-live:       ## same demo but calling the API for real (offered to the panel
 results:         ## regenerate docs/RESULTS.md from a real 30-seed run
 	@$(PY) -m src.eval.headline
 
-report:          ## build out/report.html from a real run
+sweep:           ## misspecification sweep: lift degrades, violations stay zero
+	@$(PY) -c "from src.eval.sweep import misspecification as m; \
+	  [print(f'{r.scenario.name:30s} lift={r.lift_pct:+7.1f}%  {r.wins}/{r.n} seeds  violations={r.violations_c}') for r in m()]"
+
+report:          ## build out/report.html from real runs (~4 min: headline + sweeps)
 	$(PY) -m recovery report
 
 chaos:           ## injected-fault suite; asserts the SAFE state, not the absence of exceptions

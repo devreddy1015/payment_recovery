@@ -62,6 +62,22 @@ def test_no_module_scope_random_outside_harness_and_sim():
         + "\n  ".join(offenders))
 
 
+def test_the_one_legitimate_wall_clock_read_is_inside_the_harness():
+    """`src/harness/clock.py::wall_now` is the only wall-clock read in the repo. It
+    stamps build artifacts and `wall_ts`, neither of which is a decision input --
+    `wall_ts` is excluded from every hash and every comparison.
+
+    It lives in the harness rather than behind an exemption in the sweep above,
+    because a rule with an exemption list stops being a rule."""
+    import inspect
+
+    from src.harness import clock
+    assert hasattr(clock, "wall_now")
+    src = inspect.getsource(clock.wall_now)
+    assert "datetime.now(IST)" in src
+    assert clock.wall_now().tzinfo is not None
+
+
 def test_the_clock_owner_actually_owns_a_clock():
     """A negative test that passes vacuously is worthless. This asserts the rule is
     checking something: `src/harness` really is where the wall clock would live."""

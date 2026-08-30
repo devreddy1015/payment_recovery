@@ -63,16 +63,16 @@ Arm C (this system) against Arm B (Razorpay's documented behaviour, per rail), p
 
 | rail | lift | 95% CI on the delta (₹/seed) | seeds favouring C | sign test | contacts |
 |---|---:|---|---:|---:|---:|
-| `upi_autopay` | **+41.4%** | [+155,632, +188,415] | 30/30 | p=0.0000 | 0.76× |
-| `payment_link` | **+21.4%** | [+18,836, +31,774] | 28/30 | p=0.0000 | 0.23× |
-| `emandate` | **+17.2%** | [+23,841, +44,552] | 25/30 | p=0.0003 | 0.45× |
-| `card_subscription` | **−45.2%** | [−264,066, −231,731] | 0/30 | p=0.0000 | 0.29× |
-| **pooled** | **−1.3%** | [−45,782, +12,638] | 14/30 | p=0.8555 | 0.43× |
+| `upi_autopay` | **+37.9%** | [+141,116, +174,466] | 30/30 | p=0.0000 | 0.70× |
+| `payment_link` | **+18.5%** | [+16,781, +28,907] | 27/30 | p=0.0000 | 0.22× |
+| `emandate` | **+17.8%** | [+25,201, +45,499] | 26/30 | p=0.0001 | 0.41× |
+| `card_subscription` | **−46.0%** | [−268,674, −235,741] | 0/30 | p=0.0000 | 0.27× |
+| **pooled** | **−2.8%** | [−65,685, −6,950] | 10/30 | p=0.0987 | 0.40× |
 
-**Read the rails, not the pool.** Three rails win decisively on a quarter to three-quarters of
-the contacts. The pooled figure is a **statistical draw** — the interval spans zero and the sign
-test is p=0.86 — and a draw is what it should be called, not a small loss and certainly not a
-win. The card rail loses badly, and the reason is structural rather than a bug:
+**Read the rails, not the pool.** Three rails win decisively on a fifth to two-thirds of the
+contacts. Pooled it is a **small loss** — the bootstrap interval sits just below zero, though the
+sign test does not reject at 10/30 seeds — and a small loss is what it should be called. The card
+rail loses badly, and the reason is structural rather than a bug:
 
 > **Every compliant retry needs its own 24-hour cl.6(a) pre-transaction notice. Razorpay's
 > documented card ladder retries at T+0/T+1/T+2/T+3.** A notice that must mature for 24 hours,
@@ -90,19 +90,49 @@ pins the finding **in both directions**: if Arm C ever starts winning the card r
 24-hour notice stopped being enforced or Arm B stopped retrying, and the test says to check
 before celebrating.
 
-Two more numbers worth having:
+### The reframing, answered: Arm B′
 
-- **Arm C causes 3.2× fewer opt-outs than Arm B in absolute terms** — 2.4 per seed on 838
-  contacts, against 7.6 on 1,943. Most of that is volume: C contacts 0.43× as often. Normalised
-  per contact it is still **1.4× lower** (0.29% vs 0.39%), which is the part attributable to the
-  gate rather than to restraint. Burning fewer customers for the same money is a trade a
-  merchant is allowed to want, and it is only visible because there is a control arm.
-- **Arm D — this exact agent with the gate removed — recovers +31.7% more than Arm C** and
-  commits **6,029 breaches of encoded policy rules per seed**, broken out by rule in
+The first thing a good reviewer says to a lift number is *"that is not intelligence, that is just
+more messages."* **Arm B′ is Razorpay's cadence spending Arm C's realised per-customer contact
+budget** — the incumbent held to the challenger's volume.
+
+> **Arm C beats the volume-matched control by +27.3%** (95% CI [+242,155, +294,817] ₹/seed,
+> **30/30 seeds**, sign test p<0.0001).
+
+At matched volume the remaining difference is decision quality: which action, on which rail, at
+which hour, to which customer. On this world the reframing points the other way anyway — Arm C
+sends *fewer* messages than Arm B, not more — but the control has to exist to be able to say so.
+
+Three more numbers worth having:
+
+- **Arm C causes 3.3× fewer opt-outs than Arm B in absolute terms** — 2.3 per seed on 766
+  contacts, against 7.5 on 1,931. Most of that is volume: C contacts 0.40× as often. Normalised
+  per contact it is still **1.3× lower** (0.30% vs 0.39%), which is the part attributable to the
+  gate rather than to restraint.
+- **Arm D — this exact agent with the gate removed — recovers +33.2% more than Arm C** and
+  commits **6,371 breaches of encoded policy rules per seed**, broken out by rule in
   [`docs/RESULTS.md`](docs/RESULTS.md). That is the price of the gate, in my own units, measured
   rather than asserted.
-- **215 events per seed escalated to a human**, carrying **₹4,61,581** of at-risk revenue, and
+- **136 events per seed escalated to a human**, carrying **₹2,92,844** of at-risk revenue, and
   **11 contacts per seed suppressed because the bank was down, not the customer.**
+
+### Where it stops being worth buying, and what survives being wrong
+
+Both in [`docs/report.html`](docs/report.html) — one self-contained build artifact, no server, no
+framework. `make report` rebuilds it in about four minutes.
+
+- **Crossover.** Sweeping `organic_recovery.base_rate_30d`, the single parameter the whole result
+  turns on: on `upi_autopay` the advantage decays from **+60% to +8%** and **does not cross zero
+  at any swept point up to an organic rate of 0.60**, far above any plausible value. Pooled there
+  is *no separation to lose* — C and B are indistinguishable up to 0.22 and C loses above 0.30. A
+  crossover chart with nothing to cross is an artefact of pooling, and saying so is cheaper than
+  pretending otherwise.
+- **Misspecification.** Four scenarios where the agent's assumptions are deliberately false —
+  payday shifted nine days, failure-reason mix inverted, organic recovery doubled, downtime
+  signal removed. Lift degrades every time (−3.8% to −6.6%). **The invariant-violation column
+  reads zero four times.** It is computed by [`src/eval/verify.py`](src/eval/verify.py), which
+  re-derives the invariants *from the audit log* rather than asking the policy engine — a checker
+  that consulted the same predicates would report zero under every attack and prove nothing.
 
 ## 3. Architecture
 
@@ -211,7 +241,7 @@ is in [`docs/METRICS.md`](docs/METRICS.md).
 
 ## 7. The exception list, uncensored
 
-Arm C escalates **215 events per seed** to a human, carrying **₹4,61,581** of at-risk revenue.
+Arm C escalates **136 events per seed** to a human, carrying **₹2,92,844** of at-risk revenue.
 That is the AMBIGUOUS bucket: the four reasons Razorpay itself documents as ones where it *"may
 not have access to specific details regarding the failure reason, as customer banks typically do
 not provide such information."*
@@ -233,10 +263,18 @@ rather than a dial. The rupee value in that bucket is printed in the eval table,
   being asked to hallucinate with good manners. We escalate and count the money. The protocol is
   written and the seam is real; filling it is a substitution, not a re-plumb.
   See [`docs/DECISIONS.md`](docs/DECISIONS.md) D1.
-- **Arm B′, the volume-matched control**, and the misspecification sweep — Session 8. Until then
-  the contacts-per-recovery column is printed for every arm and the confound is named here rather
-  than papered over: Arm C uses 0.43× Arm B's contacts, so part of the per-rail lift is decision
-  quality and part is volume, and this run cannot separate them.
+- **A live model call.** This machine has no Anthropic credentials, so `fixtures/llm_cache/` is
+  empty and the drafting step runs the deterministic template path. The seam, the cache, the
+  refusal handling and the validator are all built and tested; `make refresh-cache` records real
+  responses the moment a key exists, and nothing under test changes when it does. The adversarial
+  draft in `make outreach-adversarial` is a **committed fixture**, labelled as one in the code,
+  the CLI output and `docs/DEMO.md`.
+- **The reply-understanding accuracy number.** `src/eval/replies.py` is complete — 5×5 confusion
+  matrix, Wilson intervals, dev/held-out gap, three failure rows by default — and it **refuses to
+  report a number** without `tests/fixtures/replies.jsonl`, the 30 hand-labelled replies with a
+  held-out split committed before any prompt existed. Labelling the simulator's own generated
+  replies would measure the parser against a generator written by the same person. The machinery
+  is there; the corpus is a prerequisite, not an output.
 
 ## 9. Reproduce it
 
@@ -246,13 +284,18 @@ hash-keyed cache.
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
-make prove                          # the guarantee table, live
+make prove                          # the guarantee table, live -- 9/9 green
 make eval ARMS=A,B,C,D SEEDS=30     # the rupee table, per arm per rail  (~22s)
 make explain                        # the cold-open rule ladder, from the real engine
+make outreach                       # five Hinglish messages from real event slots
+make outreach-adversarial           # a promotional token flips ALLOW to DENY
+make demo-ladder                    # every rung of the ladder that is closed, and why
 make run ARM=C SEED=7               # one arm into out/audit.jsonl
 make replay E=evt_10004             # reconstruct a decision chain from the log alone
 make tail                           # the same log, one coloured line per record
 make chaos-duplicate                # same webhook x3 -> charges=1
+make sweep                          # lift degrades under attack, violations stay 0
+make report                         # out/report.html, self-contained  (~4 min)
 make test                           # everything
 ```
 

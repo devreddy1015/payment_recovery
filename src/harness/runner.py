@@ -197,6 +197,36 @@ def _proposal_and_verdict(sink, *, run_id: RunId, arm: Arm, now: datetime,
                  "method": proposal.method.value}))
 
 
+def _defer(sink, *, run_id: RunId, arm: Arm, now: datetime, verdict) -> bool:
+    """An action scheduled for a LATER DAY is not executed today.
+
+    It is re-decided on the day it lands, against the history as it stands then. That
+    is what a scheduler does, and skipping it opened a real hole: a message
+    MODIFY-rescheduled into tomorrow was executed tonight, so a customer who opted out
+    at 20:40 could still receive a message stamped 11:00 the following morning --
+    after the opt-out in LOGICAL time, which is the only time that matters here.
+
+    Within a day, an action may be placed at any hour: the tick is one decision
+    instant for the whole day, and ordering inside it is by `scheduled_at`.
+    """
+    if not verdict.permits_action:
+        return False
+    at = verdict.effective_proposal.scheduled_at
+    if at.date() <= now.date():
+        return False
+    sink.append(AuditRecord(
+        record_id=sink.next_record_id(), record_type=RecordType.OUTCOME,
+        logical_ts=now, wall_ts=now, run_id=run_id, arm=arm,
+        event_id=verdict.effective_proposal.event_id,
+        customer_id=verdict.effective_proposal.customer_id,
+        actor="scheduler", inputs_hash="",
+        payload={"outcome": Outcome.PENDING.value, "deferred_to": at.isoformat(),
+                 "method": verdict.effective_proposal.method.value,
+                 "action_type": verdict.effective_proposal.action_type.value,
+                 "detail": "scheduled for a later day; re-decided on the day it lands"}))
+    return True
+
+
 def _recovery(sink: MemorySink, *, run_id: RunId, arm: Arm, now: datetime,
               event_id: EventId, customer_id: CustomerId, paise: Money,
               method: str, source: str) -> None:
@@ -272,6 +302,8 @@ def run(arm: Arm, decider: Decider, seed: int, *, gate: Gate | None = None,
                 verdict = _to_fixed_point(gate, proposal, event, customer, history, now)
                 _proposal_and_verdict(sink, run_id=rid, arm=arm, now=now,
                                       proposal=proposal, verdict=verdict)
+                if _defer(sink, run_id=rid, arm=arm, now=now, verdict=verdict):
+                    continue
                 executor.execute(verdict, now=now)
                 if cs.closed:
                     break

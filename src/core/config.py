@@ -119,11 +119,48 @@ def calibration_sources() -> dict[str, str]:
     return out
 
 
+#: Session 8. Temporary calibration overrides for the misspecification sweep and the
+#: crossover analysis. NOT a config mechanism for production paths: every override is
+#: recorded in the report next to the number it produced, because a swept result whose
+#: sweep point is not printed beside it is indistinguishable from a tuned one.
+_OVERRIDES: dict[str, Any] = {}
+
+
+class overrides:
+    """`with overrides({"organic_recovery.base_rate_30d": 0.35}): ...`
+
+    Deliberately a context manager rather than a mutable global: a sweep point that
+    leaks into the next run would silently corrupt every number after it, and that is
+    the single easiest way to produce a beautiful chart of nothing.
+    """
+
+    __slots__ = ("_new", "_saved")
+
+    def __init__(self, values: Mapping[str, Any]) -> None:
+        self._new = dict(values)
+        self._saved: dict[str, Any] = {}
+
+    def __enter__(self) -> "overrides":
+        self._saved = dict(_OVERRIDES)
+        _OVERRIDES.update(self._new)
+        return self
+
+    def __exit__(self, *exc) -> None:
+        _OVERRIDES.clear()
+        _OVERRIDES.update(self._saved)
+
+
 def cal(path: str) -> Any:
-    """Read a calibrated value by dotted path. Raises if it has no source."""
+    """Read a calibrated value by dotted path. Raises if it has no source.
+
+    An active sweep override short-circuits the read. The provenance check still runs
+    against the file, so a parameter cannot be swept into existence without a source.
+    """
     node: Any = load_yaml("calibration.yaml")
     for part in path.split("."):
         node = node[part]
     if not str(node.get("source", "")).strip():
         raise ProvenanceError(f"calibration parameter {path!r} has no source")
+    if path in _OVERRIDES:
+        return _OVERRIDES[path]
     return node["value"]

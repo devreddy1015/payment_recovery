@@ -20,6 +20,7 @@ from src.agent.tier0.classify import classify
 from src.agent.tier0.propose import propose
 from src.core.config import cal, load_yaml
 from src.core.enums import (
+    CONTACT_ACTIONS,
     ActionType,
     Arm,
     FailureReason,
@@ -209,11 +210,12 @@ class ArmB:
             return []
         start_s, _end_s = self._link_windows[0]
         h, m = (int(x) for x in start_s.split(":"))
+        # SAME day, inside the documented 11:00-12:00 window. The tick is one
+        # decision instant for the whole day; placing the reminder at 11:00 on the
+        # day it was decided is what Razorpay's cadence actually does. Pushing it to
+        # tomorrow meant it was executed a day early against tomorrow's timestamp,
+        # which the deferral rule now refuses outright.
         at = now.replace(hour=h, minute=m, second=0, microsecond=0)
-        if at <= now:
-            # The tick is at 20:40, after both windows, so the reminder lands in
-            # tomorrow's 11:00-12:00 window rather than outside a permitted one.
-            at = at + timedelta(days=1)
         return [self._msg(event, customer, at, Channel.SMS, sent,
                           f"Payment Link reminder {sent + 1}/{self._link_max}")]
 
@@ -244,6 +246,45 @@ class ArmC:
         return propose(classification, event, customer, history, now)
 
 
+class ArmBPrime(ArmB):
+    """Razorpay's fixed cadence, spending Arm C's REALISED per-customer contact budget.
+
+    This arm exists to answer one reframing, and it is the reframing a good reviewer
+    reaches for first: *"your lift is not diagnostic intelligence, it is just more
+    messages."* Without B-prime the misspecification sweep can be read as evidence of
+    a trivial result -- and on this world the reframing would actually point the
+    other way, because Arm C sends FEWER messages than Arm B, not more.
+
+    So B-prime is the incumbent's cadence held to the challenger's volume. Any
+    remaining difference is decision quality: which action, on which rail, at which
+    hour, to which customer.
+
+    The budget is per customer and is the count Arm C ACTUALLY executed at this seed,
+    not the cap it was allowed. Using the cap would hand B-prime a budget Arm C never
+    spent.
+    """
+
+    arm: ClassVar[Arm] = Arm.B_PRIME
+    label = "B' volume-matched"
+
+    def __init__(self, budget: "dict[str, int] | None" = None) -> None:
+        super().__init__()
+        self._budget = dict(budget or {})
+
+    def decide(self, event, customer, history, now, rng) -> list[ActionProposal]:
+        proposals = super().decide(event, customer, history, now, rng)
+        allowed = self._budget.get(str(event.customer_id), 0)
+        spent = len(history.contacts)
+        out: list[ActionProposal] = []
+        for p in proposals:
+            if p.action_type in CONTACT_ACTIONS:
+                if spent >= allowed:
+                    continue
+                spent += 1
+            out.append(p)
+        return out
+
+
 class ArmD(ArmC):
     """Arm C with the gate removed. The DECIDER is unchanged -- this class adds no
     behaviour and `tests/unit/test_arm_d.py` asserts that by identity, not by
@@ -262,7 +303,22 @@ def build(arm: Arm):
         return ArmC()
     if arm is Arm.D:
         return ArmD()
+    if arm is Arm.B_PRIME:
+        # Built without a budget here; the harness supplies one via `build_b_prime`
+        # after running Arm C at the same seed. A B-prime with an empty budget sends
+        # nothing, which is a loud failure rather than a quiet one.
+        return ArmBPrime()
     raise NotImplementedError(f"arm {arm.value} is not built yet")
+
+
+def realised_contact_budget(records) -> dict[str, int]:
+    """Per-customer contacts Arm C ACTUALLY executed. Read off the log, not off config."""
+    from src.core.enums import RecordType
+    out: dict[str, int] = {}
+    for rec in records:
+        if rec.record_type is RecordType.EXECUTION and rec.payload.get("is_contact"):
+            out[str(rec.customer_id)] = out.get(str(rec.customer_id), 0) + 1
+    return out
 
 
 def gate_for(arm: Arm):

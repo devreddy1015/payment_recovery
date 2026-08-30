@@ -72,7 +72,7 @@ def project_history(
                     attempt_index=int(p["attempt_index"]),
                     outcome=Outcome(p.get("outcome", Outcome.PENDING.value)),
                 ))
-            elif action in CONTACT_ACTIONS:
+            elif action in CONTACT_ACTIONS or action is ActionType.HUMAN_HANDOFF:
                 contacts.append(ContactRecord(
                     at=at, event_id=eid, channel=Channel(p["channel"]),
                     severity_rung=ChannelSeverity[p["severity_rung"]],

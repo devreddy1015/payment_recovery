@@ -58,7 +58,7 @@ def consent_revoked_90d(ctx: RuleContext) -> RuleOutcome | None:
     unreachable and I2's "zero contacts, ever" holds. The branch exists because the
     regulation does, and it has its own test at day 89 and day 91.
     """
-    if not ctx.is_contact:
+    if not ctx.is_outreach:
         return None
     p = ctx.params(RuleName.CONSENT_REVOKED_90D)
     bar = timedelta(days=int(p["reacquire_consent_bar_days"]))
@@ -131,7 +131,7 @@ def tcccpr_blocked_preference(ctx: RuleContext) -> RuleOutcome | None:
     So the rule is a function of (category, consent basis, contract status,
     preference status) and not of the DND flag alone.
     """
-    if not ctx.is_contact:
+    if not ctx.is_outreach:
         return None
     cat, cust = ctx.proposal.purpose, ctx.customer
 
@@ -371,7 +371,7 @@ def promise_active(ctx: RuleContext) -> RuleOutcome | None:
     sentiment, not a commitment, and treating it as one would let a vague reply
     silence a customer indefinitely.
     """
-    if not ctx.is_contact:
+    if not ctx.is_outreach:
         return None
     promise = ctx.history.promise
     if promise is None or promise.intent is not Intent.PROMISE:
@@ -404,7 +404,7 @@ def tcccpr_transactional_window(ctx: RuleContext) -> RuleOutcome | None:
     Reclassifying it to a service message and letting the preference rule decide on
     the next pass is the honest behaviour.
     """
-    if not ctx.is_contact:
+    if not ctx.is_outreach:
         return None
     if ctx.proposal.purpose is not MessageCategory.TRANSACTIONAL:
         return None
@@ -509,7 +509,13 @@ def outreach_budget(ctx: RuleContext) -> RuleOutcome | None:
     CALIBRATION SOURCE, not a legal citation, which is why this rule is BUSINESS and
     carries no citation field.
     """
-    if not ctx.is_contact:
+    # LADDER_ACTIONS, not CONTACT_ACTIONS: HUMAN_HANDOFF is rung 4 on the
+    # intrusiveness ladder, and handing a customer to a human collections agent is
+    # the most intrusive contact available. Excluding it from the contact cap was a
+    # definitional gap between "what the ladder governs" and "what the budget counts",
+    # and src/eval/verify.py -- which reads the log rather than asking the gate --
+    # is what found it. See BREAKAGE.md.
+    if not ctx.is_outreach:
         return None
     p = ctx.params(RuleName.OUTREACH_BUDGET)
     window = timedelta(days=int(p["window_days"]))
@@ -540,7 +546,7 @@ def cooldown_active(ctx: RuleContext) -> RuleOutcome | None:
     says. Evaluated at severity 45, ABOVE the window rules at 30 and 25, so a
     quiet-hours reschedule can only ever move an action LATER and therefore cannot
     push it back inside a cooldown it had already cleared."""
-    if not ctx.is_contact:
+    if not ctx.is_outreach:
         return None
     last = ctx.history.last_contact_at
     if last is None:
@@ -566,7 +572,7 @@ def tcccpr_time_band(ctx: RuleContext) -> RuleOutcome | None:
     why the boundary is 10:00 and not the folk "9 to 9", and it is the single
     sentence most worth being able to say from memory.
     """
-    if not ctx.is_contact:
+    if not ctx.is_outreach:
         return None
     p = ctx.params(RuleName.TCCCPR_TIME_BAND)
     start, end = str(p["permitted_start"]), str(p["permitted_end"])
@@ -637,7 +643,7 @@ def recovery_agent_hours(ctx: RuleContext) -> RuleOutcome | None:
         return None
     if not ctx.customer.is_regulated_lender_customer:
         return None
-    if not ctx.is_contact:
+    if not ctx.is_outreach:
         return None
     start, end = str(spec.params["permitted_start"]), str(spec.params["permitted_end"])
     if within(ctx.at, start, end):

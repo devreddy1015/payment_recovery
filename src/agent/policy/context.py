@@ -87,8 +87,22 @@ class RuleContext:
 
     @property
     def is_contact(self) -> bool:
+        """A MESSAGE. Use this only where the rule is genuinely about message content."""
         from src.core.enums import CONTACT_ACTIONS
         return self.proposal.action_type in CONTACT_ACTIONS
+
+    @property
+    def is_outreach(self) -> bool:
+        """Anything that reaches the customer, INCLUDING `HUMAN_HANDOFF`.
+
+        This is the predicate the consent, time-window, budget, cooldown and ladder
+        rules gate on. `CONTACT_ACTIONS` deliberately excludes `HUMAN_HANDOFF`
+        because a handoff is not a message -- and every rule that used
+        `is_contact` therefore had a hole exactly the shape of a human collections
+        agent phoning a customer who had opted out. `src/eval/verify.py`, which reads
+        the log instead of asking the gate, is what found it. See BREAKAGE.md.
+        """
+        return self.proposal.action_type in LADDER_ACTIONS
 
     @property
     def is_money(self) -> bool:

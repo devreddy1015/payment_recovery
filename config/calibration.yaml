@@ -1,0 +1,80 @@
+# EVERY generator parameter carries a mandatory `source:` URL.
+# tests/unit/test_calibration_sources.py fails the build if any parameter lacks one.
+#
+# This file is the honest core of the measurement claim: these are the numbers the
+# world runs on, and each one names where it came from. Where a number is our own
+# assumption, the source says so IN THOSE WORDS rather than dressing it as data.
+version: 1
+
+organic_recovery:
+  # P(customer pays with NO intervention at all) -- Arm A. The single most
+  # important sensitivity parameter in the project; swept in Session 8.
+  base_rate_30d:
+    value: 0.22
+    source: "ASSUMPTION -- swept from 0.05 to 0.60 in the Session 8 sensitivity analysis; the crossover point is reported, not hidden"
+  daily_hazard_shape:
+    value: 2.1
+    source: "ASSUMPTION -- Weibull shape >1 encodes 'recovery gets less likely as the failure ages'"
+
+response_propensity:
+  # P(pay | contacted, reason, days_since_failure). Ground truth; agent never sees it.
+  insufficient_funds_near_payday:
+    value: 0.71
+    source: "ASSUMPTION -- anchored on Razorpay's documented remedy for insufficient_funds ('Ask the customer to add balance to their account and retry'), https://razorpay.com/docs/payments/subscriptions/upi/subsequent-payments/"
+  insufficient_funds_far_from_payday:
+    value: 0.24
+    source: "ASSUMPTION -- payday effect; magnitude is an assumption, direction is not"
+  mandate_paused:
+    value: 0.44
+    source: "Razorpay documented remedy: 'Ask the customer to resume the mandate & retry', https://razorpay.com/docs/payments/subscriptions/upi/subsequent-payments/"
+  mandate_dead:
+    value: 0.0
+    source: "Razorpay documented remedy: 'Create a new mandate with the customer' -- a retry is not an available action, so P(pay|retry) is 0.0 BY CONSTRUCTION, https://razorpay.com/docs/payments/subscriptions/upi/subsequent-payments/"
+  limit_exceeded:
+    value: 0.31
+    source: "Razorpay documented remedy: 'Reach out to the customer to collect the amount.', https://razorpay.com/docs/payments/subscriptions/upi/subsequent-payments/"
+  issuer_down:
+    value: 0.02
+    source: "ASSUMPTION -- contacting a customer about a bank outage does not move the customer"
+
+payday:
+  day_of_month:
+    value: 1
+    source: "ASSUMPTION -- Indian salary credit clusters at month start; magnitude assumed, direction well established"
+  window_days:
+    value: 3
+    source: "ASSUMPTION"
+
+platform_behaviour:
+  card_subscription_max_auth_attempts:
+    value: 4
+    source: "https://razorpay.com/docs/payments/subscriptions/cards/ -- auth_attempts is 1 on the first subscription.pending and 4 on subscription.halted"
+  card_subscription_retry_offsets_days:
+    value: [0, 1, 2, 3]
+    source: "https://razorpay.com/docs/payments/subscriptions/cards/ -- T+0/T+1/T+2/T+3 then halted"
+  upi_autopay_retries_with_notification_object:
+    value: 0
+    source: "https://razorpay.com/docs/payments/subscriptions/upi/ -- verbatim: 'We will not attempt any retry if the debit fails for tokens with the notification object in the created order. You should manually retry the debit attempt.'"
+  payment_link_max_reminders:
+    value: 3
+    source: "https://razorpay.com/docs/payments/payment-links/ -- reminders capped at a maximum of 3"
+  payment_link_reminder_windows:
+    value: [["11:00", "12:00"], ["15:00", "17:00"]]
+    source: "https://razorpay.com/docs/payments/payment-links/ -- 'are sent only between 11AM-12PM and 3PM-5PM'"
+  emandate_holiday_shift_days:
+    value: [-1, -3]
+    source: "https://razorpay.com/docs/payments/subscriptions/emandate/ -- charge T-1 if T is a holiday, T-3 if both T and T-1 are"
+  pre_debit_notice_payment_after_hours:
+    value: 25
+    source: "https://razorpay.com/docs/payments/subscriptions/upi/ -- payment_after defaults to 25 hours after the pre-debit notification is delivered; Razorpay RECOMMENDS 48. NOT 36 -- the 24-36h figure is settlement visibility and does not belong here."
+
+reply:
+  reply_rate:
+    value: 0.34
+    source: "ASSUMPTION -- share of contacted customers who send any free-text reply"
+  opt_out_rate_per_contact:
+    value: 0.018
+    source: "ASSUMPTION -- the cost side of contacting; swept alongside organic recovery"
+  promise_kept_rate:
+    value: 0.58
+    source: "ASSUMPTION -- P(a stated promise-to-pay is honoured by its date)"

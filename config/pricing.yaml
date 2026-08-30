@@ -1,0 +1,12 @@
+# Cost accounting is ASSERTED, not estimated. tests/unit/test_cost_accounting.py
+# checks the arithmetic against recorded response.usage, never against a guess.
+version: 1
+model_id: "claude-opus-5"
+prompt_version: "v1"
+input_usd_per_mtok: 5.00
+output_usd_per_mtok: 25.00
+usd_inr_rate:
+  value: 88.10
+  pinned_on: "2026-08-30"
+  source: "PINNED -- a floating FX rate would make yesterday's recorded run irreproducible"
+source: "https://docs.claude.com/en/docs/about-claude/pricing"

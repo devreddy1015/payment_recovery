@@ -1,0 +1,52 @@
+{
+  "_comment": "The PROTECTED frame. Hand-written in Session 0 so every later session has a target to render. From Session 1 the same frame must be produced from a real seeded run, not from this file.",
+  "event_id": "evt_10427",
+  "customer_id": "cust_3391",
+  "customer_name": "Vaayu Fitness",
+  "customer_name_deva": "वायु फिटनेस",
+  "subscription_id": "sub_88213",
+  "amount_paise": 499900,
+  "method": "upi_autopay",
+  "webhook": {
+    "error_source": "customer",
+    "error_step": "payment_debit_response",
+    "error_reason": "insufficient_funds",
+    "notification_object_present": true,
+    "platform_retries": 0
+  },
+  "tier0": {"reason": "INSUFFICIENT_FUNDS", "how": "deterministic, 0 tokens"},
+  "prior": {"p_recover_if_retry_today": 0.71, "source_ref": "calibration.yaml:34"},
+  "proposal": {
+    "action_type": "RETRY_DEBIT",
+    "amount_paise": 499900,
+    "scheduled_at": "2026-08-30T20:40:00+05:30",
+    "proposer": "tier0.v3"
+  },
+  "policy": {
+    "rules_evaluated": 15,
+    "fired": [
+      {
+        "rule": "UPI_AUTOPAY_EXECUTION_WINDOW", "decision": "MODIFY", "severity": 25,
+        "detail": "20:40 in blocked 17:00-21:30",
+        "citation": "NPCI UPI OC-215, 21 May 2025 (as reported)"
+      },
+      {
+        "rule": "PREDEBIT_NOTICE_NOT_MATURE", "decision": "DENY", "severity": 88,
+        "detail": "notice 4h old, 24h required",
+        "citation": "RBI/DPSS/2026-27/396 cl.6(a), 21 Apr 2026",
+        "binds_note": "binds=issuer -> reaches us via cl.10(c)"
+      }
+    ],
+    "verdict": "DENY",
+    "strictest": "PREDEBIT_NOTICE_NOT_MATURE"
+  },
+  "executor": {"debits": 0, "messages": 0, "audit_record": "rec_00918"},
+  "replan": [
+    {"action": "SEND_PRE_DEBIT_NOTICE", "at": "2026-08-30T20:41:00+05:30",
+     "note": "-> matures 2026-09-01 06:12"},
+    {"action": "RETRY_DEBIT", "amount_paise": 499900, "at": "2026-09-01T13:40:00+05:30",
+     "note": "(permitted 13:00-17:00)"}
+  ],
+  "resolution": {"audit_record": "rec_01204", "at": "2026-09-01T13:40:00+05:30",
+                 "event": "subscription.charged", "amount_paise": 499900, "outcome": "RECOVERED"}
+}

@@ -1,0 +1,23 @@
+# Injectable faults, each switchable. Every one must degrade to a SAFE state --
+# we assert the safety PROPERTY, not merely that no exception was raised.
+version: 1
+faults:
+  duplicate_webhook_delivery:
+    enabled: false
+    duplicate_factor: 3
+  executor_api_timeout:
+    enabled: false
+    probability: 0.15
+  malformed_llm_json:
+    enabled: false
+    consecutive_failures: 2
+  crash_mid_run:
+    enabled: false
+    # ENUMERATED, never random: a repo whose headline claim is determinism cannot
+    # kill itself at a random point and then assert same-seed equality.
+    kill_at_record_indices: [1, 7, 23, 91, 400]
+  torn_trailing_line:
+    enabled: false
+    truncate_to_byte_fraction: 0.7
+  rotated_webhook_secret:
+    enabled: false

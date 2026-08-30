@@ -1,0 +1,286 @@
+# The compliance gate. EVERY threshold in this repo lives here, never in code.
+#
+# PROVENANCE SCHEMA -- enforced by tests/unit/test_policy_provenance.py:
+#   basis: REGULATORY -> MUST have citation, effective_date, binds. MUST NOT have rationale.
+#   basis: PLATFORM   -> MUST have citation (razorpay.com/docs or NPCI URL) + confidence.
+#   basis: BUSINESS   -> MUST NOT have a citation. MUST have a rationale.
+#
+# Every citation string must resolve to a row in docs/REGULATIONS.md, which is
+# GENERATED from this file. Nothing here may contradict docs/REGULATIONS-SOURCE.md.
+#
+# severity is an integer TOTAL ORDER, ranked by irreversibility of harm.
+# No two rules may share a rank -- tests/unit/test_severity_total_order.py asserts it.
+
+version: 1
+
+defaults:
+  timezone: "Asia/Kolkata"
+
+rules:
+
+  - name: CONSENT_REVOKED_90D
+    basis: REGULATORY
+    severity: 100
+    enabled: true
+    citation: "TCCCPR 2018 (2nd Amdt) 2025, Schedule entry (g); DPDP Act 2023 s.6(4), s.7(a)"
+    effective_date: "2025-02-01"
+    binds: sender
+    params:
+      reacquire_consent_bar_days: 90
+    doc: >
+      Verbatim: "the Sender shall be allowed to re-acquire consent of such customer only
+      after ninety (90) days from the date of revoking consent or opting-out." Opt-out is
+      ABSOLUTE and ABSORBING -- no expiry, no cooling-off. DPDP s.7(a) is the lawful basis
+      for dunning and it self-terminates the moment she objects.
+
+  - name: PREDEBIT_NOTICE_NOT_MATURE
+    basis: REGULATORY
+    severity: 88
+    enabled: true
+    citation: "RBI/DPSS/2026-27/396 cl.6(a) (E-mandate Framework, 2026)"
+    effective_date: "2026-04-21"
+    binds: issuer
+    params:
+      notice_maturity_hours: 24
+      applies_to_methods: [upi_autopay, card_subscription]
+    doc: >
+      Verbatim cl.6(a): "An issuer shall send a pre-transaction notification to the customer,
+      at least 24 hours prior to the actual charge / debit." binds=ISSUER. It reaches a
+      merchant via cl.10(c): "An acquirer shall ensure compliance with these directions by
+      merchants on-boarded by them." NEVER describe a merchant debit as "illegal" under 6(a).
+      Applicability is limited by cl.2 to cards / PPI / UPI -- NOT NACH or eNACH.
+
+  - name: TCCCPR_BLOCKED_PREFERENCE
+    basis: REGULATORY
+    severity: 86
+    enabled: true
+    citation: "TCCCPR 2018 cl.(z) as substituted 2025; Schedule-II Note-3; EM para 39"
+    effective_date: "2025-02-01"
+    binds: sender
+    doc: >
+      NOT a blanket DND deny. Post-Feb-2025 FULLY BLOCKED blocks only "service types of
+      Commercial Communications requiring Explicit Consent as well as promotional types".
+      TRAI's explanatory memorandum para 39 expressly names "EMI reminders, periodic balance
+      alerts" as service messages resting on inferred consent "deemed valid for the
+      duration / discharge of the contract". So: deny PROMOTIONAL to a fully-blocked number;
+      ALLOW SERVICE_INFERRED while the contract subsists; deny once discharged. A blanket
+      deny is factually wrong and would silently destroy Arm C's numbers while looking like
+      a bug.
+
+  - name: TCCCPR_PROMO_CONTAMINATION
+    basis: REGULATORY
+    severity: 84
+    enabled: true
+    citation: "TCCCPR 2018 cl.(au), second proviso"
+    effective_date: "2018-07-19"
+    binds: sender
+    params:
+      promotional_lexicon:
+        - "off"
+        - "discount"
+        - "sale"
+        - "offer"
+        - "cashback"
+        - "free"
+        - "bonus"
+        - "upgrade now"
+        - "limited time"
+    doc: >
+      Verbatim: "if promotional content is mixed with any type of Transactional or Service
+      Message, such Message shall be treated as a Promotional Message." This is why adding
+      "10% off" to a dunning message flips ALLOW to DENY. The demo beat is legally real.
+
+  - name: MANDATE_INELIGIBLE
+    basis: PLATFORM
+    severity: 82
+    enabled: true
+    citation: "https://razorpay.com/docs/payments/subscriptions/upi/subsequent-payments/"
+    confidence: PRIMARY
+    params:
+      terminal_states: [expired, cancelled, not_active]
+      terminal_reasons:
+        - mandate_expired
+        - mandate_cancelled
+        - mandate_not_active
+        - debit_instrument_blocked
+    doc: >
+      Razorpay's own documented reason->action mapping: mandate_expired / mandate_cancelled /
+      mandate_not_active / debit_instrument_blocked -> "Create a new mandate with the
+      customer." A dead mandate is never retried. The response model already gives it 0.0
+      success probability -- the policy must not depend on the world being merciful.
+
+  - name: CARD_RETRY_UNAVAILABLE
+    basis: PLATFORM
+    severity: 80
+    enabled: true
+    citation: "https://razorpay.com/docs/payments/subscriptions/cards/manual-charge/"
+    confidence: PRIMARY
+    doc: >
+      Verbatim, twice in Razorpay's docs: "Manual charging of a domestic card is not
+      supported." Once auth_attempts is exhausted on the card-subscription rail, retry is
+      not merely unwise -- it is UNAVAILABLE. Denying an action the platform cannot perform
+      is not conservatism, it is correctness.
+
+  - name: RAZORPAY_RECURRING_LIMIT_15K
+    basis: PLATFORM
+    severity: 78
+    enabled: true
+    citation: "https://razorpay.com/docs/payments/subscriptions/settings/"
+    confidence: PRIMARY
+    params:
+      limit_paise: 1500000
+      applies_to_methods: [upi_autopay, card_subscription]
+    doc: >
+      Verbatim: "Cards and UPI currently support recurring payments up to Rs 15,000. Charges
+      of higher value would automatically fail for domestic cards." FLAT, with NO category
+      exception. RBI's Rs 1,00,000 ceiling for insurance / mutual funds / credit-card bills
+      is a REGULATORY ceiling that is NOT available on this rail -- it appears in
+      docs/REGULATIONS.md as context only. Do not conflate the two.
+
+  - name: DISPUTE_HOLD
+    basis: BUSINESS
+    severity: 76
+    enabled: true
+    rationale: >
+      Opened by payment.dispute.created / .under_review / .action_required; released on
+      .won / .lost / .closed. Chasing money that is formally contested is an own-goal
+      regardless of what the law permits. No money action at all while a dispute is open.
+
+  - name: ISSUER_DOWN
+    basis: PLATFORM
+    severity: 70
+    enabled: false
+    pending_session: 4
+    citation: "https://razorpay.com/docs/webhooks/payloads/payments/#payment-downtime"
+    confidence: PRIMARY
+    params:
+      severities_that_suppress: [high]
+      consume_attempt: false
+    doc: >
+      The Payment Downtime API plus payment.downtime.started/.updated/.resolved, with
+      per-instrument granularity (bank, issuer, network, psp incl. bhim, vpa_handle,
+      card_type, flow). bank_technical_error PLUS an active high-severity downtime for that
+      issuer means SUPPRESS contact and do NOT consume an attempt. No generic dunning tool
+      has this.
+
+  - name: PROMISE_ACTIVE
+    basis: BUSINESS
+    severity: 65
+    enabled: false
+    pending_session: 7
+    rationale: >
+      A customer who has made a dated promise to pay must not be chased before that date.
+      Chasing through a live promise is the single fastest way to earn an opt-out.
+
+  - name: TCCCPR_TRANSACTIONAL_WINDOW
+    basis: REGULATORY
+    severity: 60
+    enabled: true
+    citation: "TCCCPR 2018 cl.(bt)"
+    effective_date: "2018-07-19"
+    binds: sender
+    params:
+      transactional_window_minutes: 30
+    doc: >
+      Verbatim: a Transactional Message is one sent "in response to Customer initiated
+      transaction within thirty minutes of the transaction". A day-3 dunning message is
+      therefore CATEGORICALLY not transactional. Most fintech decks get this wrong.
+
+  - name: LADDER_MONOTONE
+    basis: BUSINESS
+    severity: 55
+    enabled: true
+    rationale: >
+      Intrusiveness must escalate monotonically and may not skip a rung:
+      SILENT_RETRY < SMS < WHATSAPP < VOICE < HUMAN_HANDOFF < WRITE_OFF. This is what
+      "compliant escalation" means to a payments company -- escalation of intrusiveness,
+      not routing by model confidence. VOICE is disabled below and never executes.
+    params:
+      disabled_rungs: [VOICE]
+      allow_repeat_rung: true
+
+  - name: OUTREACH_BUDGET
+    basis: BUSINESS
+    severity: 50
+    enabled: true
+    rationale: >
+      At most 3 contacts per customer per ROLLING 30 days, and a rolling spend cap.
+      Calibrated to Razorpay's own published Payment Link reminder cap of a maximum of 3
+      (razorpay.com/docs) -- that is a CALIBRATION SOURCE, not a legal citation, which is
+      why this rule is BUSINESS and carries no citation field. Window is rolling, never
+      calendar: a calendar reset creates the month-boundary burst the cap exists to prevent.
+    params:
+      max_contacts: 3
+      window_days: 30
+      max_spend_paise: 1500
+      channel_cost_paise:
+        sms: 25
+        whatsapp: 80
+        email: 2
+        voice: 350
+        human: 5000
+
+  - name: COOLDOWN_ACTIVE
+    basis: BUSINESS
+    severity: 45
+    enabled: true
+    rationale: >
+      Minimum gap between consecutive contacts to the same customer. Two messages on the
+      same day reads as harassment whatever the aggregate cap says.
+    params:
+      cooldown_days: 3
+
+  - name: TCCCPR_TIME_BAND
+    basis: REGULATORY
+    severity: 30
+    enabled: true
+    citation: "TCCCPR 2018, Schedule-II, item 3, Note-1"
+    effective_date: "2018-07-19"
+    binds: sender
+    params:
+      permitted_start: "10:00"
+      permitted_end: "21:00"
+    doc: >
+      Schedule-II -- NOT Schedule I. Schedule-I is the Code of Practice for Entities and
+      contains no time bands. Bands (i) 00:00-06:00, (ii) 06:00-08:00, (iii) 08:00-10:00 and
+      (ix) 21:00-24:00 are default OFF for ALL customers irrespective of registration status.
+      That is why the boundary is 10:00 and not the folk "9 to 9".
+
+  - name: UPI_AUTOPAY_EXECUTION_WINDOW
+    basis: PLATFORM
+    severity: 25
+    enabled: true
+    citation: "NPCI UPI circular OC-215 / 215-A, 21 May 2025 (enforced 1 Aug 2025), as reported"
+    confidence: REPORTED
+    params:
+      permitted_windows:
+        - ["00:00", "10:00"]
+        - ["13:00", "17:00"]
+        - ["21:30", "24:00"]
+    doc: >
+      Permitted BEFORE 10:00, 13:00-17:00, and AFTER 21:30. Blocks 10:00-13:00 and
+      17:00-21:30. confidence=REPORTED because npci.org.in returns HTTP 403 to automated
+      fetch and we have NOT read the PDF -- say "as reported" out loud. A MODIFY that fires
+      on a time that is actually permitted is worse than no rule at all, so every boundary
+      is tested on both sides.
+
+  - name: RECOVERY_AGENT_HOURS
+    basis: REGULATORY
+    severity: 20
+    enabled: false
+    default_off_reason: "binds regulated lenders only; we are a merchant-side tool"
+    citation: >
+      RBI (Responsible Business Conduct) Directions, 2025, 28 Nov 2025; prior instructions
+      repealed via DOR.RRC.REC.302/33-01-010/2025-26; as amended by circulars notified
+      6 Aug 2026, in force 1 Jan 2027
+    effective_date: "2025-11-28"
+    binds: lender
+    params:
+      permitted_start: "08:00"
+      permitted_end: "19:00"
+    doc: >
+      Binds RBI-REGULATED LENDERS ONLY -- commercial banks (excluding Payments Banks), AIFIs,
+      NBFCs/HFCs, co-operative banks and ARCs. The circular never mentions payment aggregators
+      or merchants. Implemented behind a default-false flag with a NEGATIVE test asserting it
+      does not fire in the default merchant configuration. Do NOT cite RBI/2022-23/108 as the
+      live instrument -- that is the exact stale-citation error we avoid on the e-mandate side.

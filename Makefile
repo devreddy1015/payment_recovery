@@ -1,0 +1,40 @@
+PY := .venv/bin/python
+SEEDS ?= 30
+ARMS  ?= A,B
+
+.PHONY: help test prove eval demo demo-frame demo-live report chaos check-glyphs refresh-cache lint
+
+help:
+	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | column -t -s "$$(printf '\t')"
+
+test:            ## run the whole suite
+	$(PY) -m pytest -q
+
+prove:           ## the guarantee table: every invariant, its test, PASS/FAIL
+	@$(PY) -m src.ui.prove
+
+eval:            ## run the arms and print the rupee table  (make eval ARMS=A,B SEEDS=30)
+	$(PY) -m recovery eval --arms $(ARMS) --seeds $(SEEDS)
+
+demo: check-glyphs demo-frame  ## the full demo path, glyph-gated
+
+demo-frame:      ## render the cold-open frame from a committed fixture
+	@$(PY) -m recovery replay evt_10427 --explain --fixture tests/fixtures/cold_open.json
+
+demo-live:       ## same demo but calling the API for real (offered to the panel)
+	RECOVERY_LLM=live $(MAKE) demo
+
+report:          ## build out/report.html from a real run
+	$(PY) -m recovery report
+
+chaos:           ## injected-fault suite; asserts the SAFE state, not the absence of exceptions
+	$(PY) -m pytest tests/chaos -q
+
+check-glyphs:    ## fail if the demo would render tofu or break the 80-col grid
+	@$(PY) -m src.ui.glyphs
+
+refresh-cache:   ## re-record the LLM cache (then COMMIT the new entries)
+	RECOVERY_LLM=record $(PY) -m pytest tests/unit -q -k llm
+
+lint:            ## import-linter contracts
+	.venv/bin/lint-imports --config setup.cfg

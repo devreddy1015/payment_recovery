@@ -1,0 +1,58 @@
+# The world. PINNED BEFORE ANY CODE EXISTS so the method mix cannot be tuned
+# after seeing the results. Changing anything here invalidates every recorded number.
+version: 1
+
+population: 400
+horizon_days: 45
+start_date: "2026-09-01"          # logical day 0; the harness owns the clock
+
+# The rail mix. Arm B behaves DIFFERENTLY on each -- this mix is therefore the
+# single most consequential number in the file. Reported per rail AND pooled.
+method_mix:
+  upi_autopay: 0.45               # WITH notification object -> Razorpay does NOT retry
+  card_subscription: 0.30         # 4 attempts T+0/T+1/T+2/T+3 -> halted
+  emandate: 0.15                  # holiday-shifted, gated on previous outcome
+  payment_link: 0.10              # reminders capped at 3, 11:00-12:00 and 15:00-17:00
+method_mix_tolerance: 0.06        # asserted by tests/unit/test_method_mix.py
+
+notification_object_share:
+  upi_autopay: 1.0                # the hero rail: always present, so Arm B never retries
+
+# PRE-REGISTERED, so "Tier 0 covers 94%" cannot be manufactured after the fact.
+# If measured Tier-0 coverage lands far above 1 - ambiguous_share, the simulator is
+# making the problem too easy and this number must go UP, not the classifier's claim.
+ambiguous_reason_share: 0.18
+
+surface_mix:
+  MANDATE_DEBIT_FAILURE: 0.45
+  SUBSCRIPTION_RENEWAL_FAILURE: 0.30
+  PAYMENT_FAILURE: 0.15
+  INVOICE_OVERDUE: 0.10
+
+amount_paise:
+  distribution: lognormal
+  median_paise: 149900
+  sigma: 0.85
+  min_paise: 9900
+  max_paise: 4999900             # deliberately spans the Rs 15,000 platform limit
+
+customer:
+  consent_basis:
+    INFERRED: 0.82
+    EXPLICIT: 0.13
+    REVOKED: 0.05
+  preference_status:
+    UNREGISTERED: 0.61
+    PARTIALLY_BLOCKED: 0.24
+    FULLY_BLOCKED: 0.15
+  contract_discharged_share: 0.07
+  dispute_open_share: 0.03
+  regulated_lender_customer_share: 0.0   # we are a merchant-side tool by default
+
+downtime:
+  events_per_run: 6
+  mean_duration_hours: 5.5
+  severity_mix:
+    high: 0.5
+    medium: 0.35
+    low: 0.15

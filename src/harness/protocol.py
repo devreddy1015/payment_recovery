@@ -51,7 +51,10 @@ def project_history(
 ) -> EventHistory:
     """The ONE fold from audit.jsonl to the policy engine's view of the past.
 
-    Implemented in src/audit/projection.py (Session 3). Declared here so the
-    signature is frozen alongside the protocol it serves.
+    Implemented in src/audit/projection.py (built Session 1, because the arms cannot
+    read their own past without it; hardened for crash-resume in Session 3). Declared
+    here so the signature is frozen alongside the protocol it serves.
     """
-    raise NotImplementedError("implemented in src/audit/projection.py -- Session 3")
+    from src.audit.projection import project_history as _impl
+
+    return _impl(log, customer_id, now)

@@ -5,3 +5,12 @@ arms: [A, B, C]                 # B_PRIME added Session 8; D added Session 4
 horizon_days: 45
 audit_path: "out/audit.jsonl"
 timezone: "Asia/Kolkata"
+
+# The daily decision instant. One tick per logical day; proposals carry their own
+# scheduled_at and the window rules are evaluated against THAT, because quiet hours
+# constrain when a message is sent, not when a decision is taken.
+#
+# 20:40 IST is chosen so the cold-open frame is a REAL RUN and not a fixture that
+# happens to look like one: at 20:40 a UPI AutoPay debit is inside NPCI's blocked
+# 17:00-21:30 band, and a contact is inside TCCCPR's permitted 10:00-21:00 band.
+tick_time: "20:40"

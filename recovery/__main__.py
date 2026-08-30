@@ -20,6 +20,7 @@ def main(argv: list[str] | None = None) -> int:
     e = sub.add_parser("eval", help="run the arms and print the rupee table")
     e.add_argument("--arms", default="A,B")
     e.add_argument("--seeds", type=int, default=30)
+    e.add_argument("--jobs", type=int, default=0, help="parallel workers; 0 = auto")
 
     sub.add_parser("report", help="build out/report.html")
 
@@ -34,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.cmd == "eval":
         from src.eval.scoreboard import run_eval
-        return run_eval(arms=[x.strip() for x in a.arms.split(",") if x.strip()], seeds=a.seeds)
+        return run_eval(arms=[x.strip() for x in a.arms.split(",") if x.strip()], seeds=a.seeds, jobs=a.jobs)
 
     if a.cmd == "report":
         from src.eval.report import build_report

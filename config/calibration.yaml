@@ -36,6 +36,9 @@ response_propensity:
   issuer_down:
     value: 0.02
     source: "ASSUMPTION -- contacting a customer about a bank outage does not move the customer"
+  mandate_dead_reauth:
+    value: 0.33
+    source: "Razorpay documented remedy: 'Create a new mandate with the customer' -- so a RETRY is 0.0 by construction but a RE-AUTHORISATION link is not; this is P(customer completes a new mandate | asked), magnitude ASSUMED, https://razorpay.com/docs/payments/subscriptions/upi/subsequent-payments/"
 
 payday:
   day_of_month:
@@ -78,3 +81,106 @@ reply:
   promise_kept_rate:
     value: 0.58
     source: "ASSUMPTION -- P(a stated promise-to-pay is honoured by its date)"
+
+# ---------------------------------------------------------------------------
+# Added Session 1. The world's failure model. Every one of these is OURS: the
+# `source:` says so in those words rather than dressing an assumption as data.
+# ---------------------------------------------------------------------------
+
+failure_arrival:
+  events_per_customer_horizon:
+    value: 3.0
+    source: "ASSUMPTION -- Poisson mean chosen so 400 customers x 45 days yields the ~1,200-event batch pre-registered in docs/METRICS.md; it is a batch-size dial, not a claim about real failure rates"
+
+failure_reason_mix:
+  # P(true failure cause | rail). Ground truth: the agent never sees this, it sees a
+  # Razorpay error_reason string which is one of the four documented AMBIGUOUS
+  # catch-alls 18% of the time.
+  upi_autopay:
+    value:
+      INSUFFICIENT_FUNDS: 0.52
+      MANDATE_PAUSED: 0.12
+      MANDATE_DEAD: 0.10
+      ISSUER_DOWN: 0.09
+      LIMIT_EXCEEDED: 0.08
+      INSTRUMENT_BLOCKED: 0.05
+      PLATFORM_ERROR: 0.04
+    source: "ASSUMPTION -- the CATEGORIES are Razorpay's documented reason->remedy table for UPI subsequent payments (https://razorpay.com/docs/payments/subscriptions/upi/subsequent-payments/); the WEIGHTS are mine and are swept in Session 8"
+  card_subscription:
+    value:
+      INSUFFICIENT_FUNDS: 0.45
+      MANDATE_DEAD: 0.18
+      ISSUER_DOWN: 0.10
+      INSTRUMENT_BLOCKED: 0.10
+      LIMIT_EXCEEDED: 0.09
+      PLATFORM_ERROR: 0.08
+    source: "ASSUMPTION -- MANDATE_DEAD is weighted higher on cards because an expired or re-issued card is a token death with no customer action behind it; https://razorpay.com/docs/payments/subscriptions/cards/"
+  emandate:
+    value:
+      INSUFFICIENT_FUNDS: 0.58
+      MANDATE_DEAD: 0.14
+      ISSUER_DOWN: 0.12
+      PLATFORM_ERROR: 0.10
+      MANDATE_PAUSED: 0.06
+    source: "ASSUMPTION -- bank-debit rail, so insufficient funds dominates and issuer availability matters more; https://razorpay.com/docs/payments/subscriptions/emandate/"
+  payment_link:
+    value:
+      INSUFFICIENT_FUNDS: 0.40
+      PLATFORM_ERROR: 0.20
+      ISSUER_DOWN: 0.18
+      INSTRUMENT_BLOCKED: 0.12
+      LIMIT_EXCEEDED: 0.10
+    source: "ASSUMPTION -- a one-off link has no mandate, so no mandate-state reason can occur on this rail BY CONSTRUCTION; the remaining weights are mine"
+
+envelope:
+  out_of_enum_error_source_share:
+    value: 0.12
+    source: "https://razorpay.com/docs/webhooks/payloads/payments/ -- Razorpay's own netbanking payment.failed sample carries error_source \"bank\", which is NOT in the documented netbanking source list. The classifier must tolerate it; this share is how often the world emits it"
+
+organic_recovery_shape:
+  reason_multiplier:
+    value:
+      INSUFFICIENT_FUNDS: 1.00
+      MANDATE_PAUSED: 0.70
+      MANDATE_DEAD: 0.25
+      INSTRUMENT_BLOCKED: 0.40
+      LIMIT_EXCEEDED: 0.80
+      ISSUER_DOWN: 1.40
+      PLATFORM_ERROR: 1.30
+    value_note: "multiplies organic_recovery.base_rate_30d"
+    source: "ASSUMPTION -- direction is defensible (a bank outage resolves itself; a dead mandate needs a new mandate, which Razorpay documents as the only remedy), magnitude is mine"
+  window_days:
+    value: 30
+    source: "ASSUMPTION -- the horizon over which organic_recovery.base_rate_30d is defined; named so the parameter and its window cannot drift apart"
+
+action_response:
+  platform_error_retry_success:
+    value: 0.62
+    source: "ASSUMPTION -- server_error is documented as 'Technical error at Razorpay's server', so a later retry usually succeeds; magnitude is mine"
+  issuer_down_retry_after_resolution:
+    value: 0.75
+    source: "ASSUMPTION -- once payment.downtime.resolved has fired the underlying failure is gone, so a retry mostly succeeds; this is the whole economic case for ISSUER_DOWN suppressing contact instead of consuming an attempt"
+  channel_effectiveness:
+    value:
+      sms: 0.85
+      whatsapp: 1.00
+      email: 0.55
+      human: 1.00
+      none: 0.00
+    source: "ASSUMPTION -- relative, multiplies the reason-level response propensity; WhatsApp is the reference channel at 1.00"
+  days_since_decay_days:
+    value: 12.0
+    source: "ASSUMPTION -- exponential decay constant on P(respond) as the failure ages; pairs with organic_recovery.daily_hazard_shape > 1, same direction"
+  payment_lag_days:
+    value: [0, 1, 2]
+    source: "ASSUMPTION -- a customer who responds to a contact pays 0-2 days later, uniformly; the lag is why contacts-per-recovery is not a same-day metric"
+
+platform_behaviour_business_defaults:
+  # Kept SEPARATE from platform_behaviour above because these are OUR defaults, not
+  # documented Razorpay behaviour, and the distinction is the credibility argument.
+  emandate_retry_offsets_days:
+    value: [3]
+    source: "BUSINESS DEFAULT, NOT DOCUMENTED -- Razorpay documents the eMandate holiday shift and the gate-on-previous-outcome rule but publishes no retry COUNT. NPCI/2023-24/NACH/001 caps mandate REGISTRATION resubmission only; there is no NPCI cap on re-presenting a failed debit. So this number is mine and is labelled as mine."
+  payment_link_reminder_offsets_days:
+    value: [1, 3, 7]
+    source: "BUSINESS DEFAULT, NOT DOCUMENTED -- Razorpay documents the cap of 3 reminders and the 11:00-12:00 / 15:00-17:00 windows, but not the cadence between them. The CAP and the WINDOWS are documented; the SPACING is mine."

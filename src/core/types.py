@@ -161,6 +161,10 @@ class FailureEvent(RevenueAtRiskEvent):
     notification_object_present: bool = False  # UPI AutoPay: True => Razorpay does NOT retry
     pre_debit_notice_sent_at: datetime | None = None
     merchant_name: str = ""
+    #: bank / issuer / network / psp (incl. bhim) / vpa_handle / card_type / flow.
+    #: The SAME key space as DowntimeWindow.instrument, which is what lets
+    #: ISSUER_DOWN correlate a failure with an outage at per-instrument granularity.
+    instrument: Mapping[str, str] = field(default_factory=dict)
 
     @property
     def reason_enum(self) -> ErrorReason | None:
@@ -313,6 +317,25 @@ class ExecutedAction:
 
 
 @dataclass(frozen=True, slots=True)
+class ActionResult:
+    """What the world says came back from an action. The executor RECORDS this; it
+    never invents it. Lives in core because the simulator and the executor both need
+    it and core is the only package both are permitted to depend on -- putting it in
+    the executor would have made `src/sim` import `src/agent`, which is the right
+    direction for the linter and the wrong direction for the architecture.
+    """
+
+    delivered: bool
+    recovered_at: datetime | None = None
+    recovered_paise: Money | None = None
+    #: The customer revoked consent in response to this contact. ABSORBING from here.
+    opted_out: bool = False
+    #: Free-text reply, romanised Hinglish. M8B parses it in Session 7.
+    reply_text: str = ""
+    detail: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class PromiseToPay:
     """M8B output (Session 7). Present here so the audit schema is frozen today."""
 
@@ -355,6 +378,7 @@ class AuditRecord:
 @dataclass(frozen=True, slots=True)
 class ContactRecord:
     at: datetime
+    event_id: EventId
     channel: Channel
     severity_rung: ChannelSeverity
     action_type: ActionType
@@ -365,6 +389,7 @@ class ContactRecord:
 @dataclass(frozen=True, slots=True)
 class DebitRecord:
     at: datetime
+    event_id: EventId
     amount_paise: Money
     attempt_index: int
     outcome: Outcome
@@ -410,7 +435,12 @@ class EventHistory:
         return Money(sum(int(c.cost_paise) for c in self.contacts_within(window)))
 
     def attempts_for_event(self, event_id: EventId) -> int:
-        return len(self.debits)
+        """OUR debit attempts on this event. Not the platform's `auth_attempts`,
+        which is read off the entity and counts Razorpay's own ladder."""
+        return sum(1 for d in self.debits if d.event_id == event_id)
+
+    def contacts_for_event(self, event_id: EventId) -> tuple[ContactRecord, ...]:
+        return tuple(c for c in self.contacts if c.event_id == event_id)
 
     def active_downtime(self, method: PaymentMethod, instrument_key: str,
                         instrument_value: str, at: datetime) -> DowntimeWindow | None:
@@ -441,6 +471,7 @@ __all__ = [
     "IST", "Money", "CustomerId", "EventId", "RunId", "rupees", "rupees_short",
     "ensure_ist",
     "Customer", "DowntimeWindow", "RevenueAtRiskEvent", "FailureEvent",
-    "ActionProposal", "FiredRule", "PolicyVerdict", "ExecutedAction", "PromiseToPay",
+    "ActionProposal", "FiredRule", "PolicyVerdict", "ExecutedAction", "ActionResult",
+    "PromiseToPay",
     "AuditRecord", "ContactRecord", "DebitRecord", "EventHistory", "RuleSpec",
 ]

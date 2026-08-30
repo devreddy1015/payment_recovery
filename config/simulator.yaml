@@ -23,11 +23,34 @@ notification_object_share:
 # making the problem too easy and this number must go UP, not the classifier's claim.
 ambiguous_reason_share: 0.18
 
-surface_mix:
-  MANDATE_DEBIT_FAILURE: 0.45
-  SUBSCRIPTION_RENEWAL_FAILURE: 0.30
-  PAYMENT_FAILURE: 0.15
-  INVOICE_OVERDUE: 0.10
+# Surface is DERIVED from the rail, not drawn independently: an eNACH debit failure
+# is a mandate debit failure by construction, and drawing the two independently
+# would emit incoherent envelopes. The induced pooled mix is an ASSERTED consequence
+# -- tests/unit/test_method_mix.py checks it -- not an input dial.
+# CHECKOUT_ABANDONMENT is out of scope in v1: Razorpay has no failure webhook for it.
+surface_by_method:
+  upi_autopay: MANDATE_DEBIT_FAILURE
+  emandate: MANDATE_DEBIT_FAILURE
+  card_subscription: SUBSCRIPTION_RENEWAL_FAILURE
+  payment_link: INVOICE_OVERDUE        # unless the link is one-off -- see below
+payment_link_invoice_share: 0.60       # the rest are one-off links -> PAYMENT_FAILURE
+
+# How long an unrecovered case stays open before it is closed as written off. Bounds
+# the day loop and is longer than the 30-day organic-recovery window it must contain.
+case_open_days: 32
+
+# Bank holidays inside the horizon, for the eMandate holiday shift (charge T-1 if T is
+# a holiday, T-3 if both T and T-1 are). Dates are Sundays plus the RBI holiday that
+# falls in the window; the SHIFT RULE is what is documented, the calendar is ours.
+holidays:
+  - "2026-09-06"
+  - "2026-09-13"
+  - "2026-09-14"
+  - "2026-09-20"
+  - "2026-09-27"
+  - "2026-10-02"
+  - "2026-10-04"
+  - "2026-10-11"
 
 amount_paise:
   distribution: lognormal

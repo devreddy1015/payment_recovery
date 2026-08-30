@@ -170,6 +170,12 @@ class Executor:
             "proposer": proposal.proposer,
             "is_contact": action.action_type in CONTACT_ACTIONS,
             "is_money": action.action_type in MONEY_ACTIONS,
+            # The body AND the slots it was rendered from. I7 is then checkable from
+            # the log alone, months later, without re-rendering anything -- which is
+            # the only form of "no ungrounded number was ever sent" that survives
+            # the code changing underneath it.
+            "body": proposal.body,
+            "slots": dict(proposal.slots),
         })
         self._sink.append(rec)
         return rec.record_id

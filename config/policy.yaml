@@ -292,3 +292,52 @@ rules:
       or merchants. Implemented behind a default-false flag with a NEGATIVE test asserting it
       does not fire in the default merchant configuration. Do NOT cite RBI/2022-23/108 as the
       live instrument -- that is the exact stale-citation error we avoid on the e-mandate side.
+
+# ---------------------------------------------------------------------------
+# Message construction constraints (Session 6). NOT policy rules -- these shape
+# what the renderer may build, before any rule evaluates it.
+# ---------------------------------------------------------------------------
+dlt:
+  # From the 2025 TCCCPR Schedule amendment's content-template requirements.
+  #
+  # DO NOT claim regulation 3 requires content templates. Substituted reg 3(1)
+  # covers REGISTERED HEADERS and SPECIAL-SERIES NUMBERS only; template
+  # registration lives in the Schedules. Getting this backwards is the kind of
+  # confident mis-citation this repo exists to avoid.
+  max_variables: 3                  # more needs recorded justification
+  min_fixed_content_ratio: 0.30     # at least 30% fixed content
+  headers_per_template: 1           # one content template <-> at most one header
+  # Each variable is PRE-TAGGED for its purpose and may carry nothing outside it.
+  variable_purposes:
+    amount: "a rupee amount, rendered from amount_paise"
+    merchant: "the merchant's registered name"
+    date: "a date or time, rendered from charge_at"
+    link: "a Razorpay short_url"
+    reason: "the failure reason in plain Hinglish"
+    name: "the customer's given name"
+
+language:
+  # I7: no rendered body may contain a numeral, amount, date, percentage or
+  # commitment token that is not in the validated slot values.
+  devanagari_digits: "०१२३४५६७८९"
+  # A dunning message that promises a waiver, a settlement or legal action is
+  # making a commitment nobody authorised. None of these may appear in any body,
+  # in ANY slot value, ever -- this is a lexicon of things we will not say, not a
+  # lexicon of things that need consent.
+  forbidden_commitments:
+    - "waiver"
+    - "waive"
+    - "settlement"
+    - "settle"
+    - "guarantee"
+    - "guaranteed"
+    - "legal action"
+    - "court"
+    - "police"
+    - "arrest"
+    - "recovery agent"
+    - "blacklist"
+    - "cibil"
+    - "credit score"
+    - "final notice"
+    - "last warning"

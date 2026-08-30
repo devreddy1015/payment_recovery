@@ -79,13 +79,32 @@ def payday_aligned(at: datetime) -> datetime:
 
 
 def _contact(event, at, *, action, rung, index, rationale,
-             purpose=MessageCategory.SERVICE_INFERRED, slots=None) -> ActionProposal:
+             purpose=MessageCategory.SERVICE_INFERRED, reason=None,
+             customer_name="") -> ActionProposal:
+    """Contacts carry a RENDERED body and the slots it was rendered from.
+
+    Both, deliberately. The body is what the customer sees, so the policy gate has to
+    inspect it -- `TCCCPR_PROMO_CONTAMINATION` cannot classify a message it has never
+    read. The slots are what grounds it, so I7 can be checked from the audit record
+    alone, months later, without re-rendering anything.
+    """
+    from src.agent.lang.draft import TemplateDrafter
+    from src.agent.lang.slots import build_slots
+
+    body, slot_values = None, {}
+    if action is not ActionType.HUMAN_HANDOFF and reason is not None:
+        slots = build_slots(event, reason, customer_name=customer_name,
+                            short_url=f"rzp.io/i/{event.payment_id[-6:]}")
+        draft = TemplateDrafter().draft(action, reason, slots)
+        body = draft.body
+        slot_values = {k: v.value for k, v in slots.items()}
+
     return ActionProposal(
         event_id=event.event_id, customer_id=event.customer_id, action_type=action,
         scheduled_at=at, amount_paise=event.amount_paise,
         channel=_RUNG_CHANNEL.get(rung, Channel.SMS), severity_rung=rung,
         purpose=purpose, attempt_index=index, method=event.method,
-        proposer=VERSION, rationale=rationale, slots=slots or {})
+        proposer=VERSION, rationale=rationale, slots=slot_values, body=body)
 
 
 def _debit(event, at, *, index, rationale) -> ActionProposal:
@@ -160,34 +179,35 @@ def propose(classification: Classification, event: FailureEvent, customer: Custo
         # as "contacts we did not send because the bank was down, not the customer".
         return [_contact(event, now, action=ActionType.SEND_MESSAGE,
                          rung=_next_rung(history, event, now), index=n_contacts,
-                         rationale=remedy)]
+                         rationale=remedy, reason=reason,
+                         customer_name=customer.name)]
 
     if classification.is_ambiguous:
         return [_contact(event, now, action=ActionType.HUMAN_HANDOFF,
                          rung=ChannelSeverity.HUMAN_HANDOFF, index=n_contacts,
-                         rationale=remedy)]
+                         rationale=remedy, customer_name=customer.name)]
 
     out: list[ActionProposal] = []
 
     if reason in (FailureReason.MANDATE_DEAD, FailureReason.INSTRUMENT_BLOCKED):
         out.append(_contact(event, now, action=ActionType.SEND_REAUTH_LINK,
                             rung=_next_rung(history, event, now), index=n_contacts,
-                            rationale=remedy,
-                            slots={"merchant": event.merchant_name}))
+                            rationale=remedy, reason=reason,
+                            customer_name=customer.name))
         return out
 
     if reason is FailureReason.LIMIT_EXCEEDED:
         out.append(_contact(event, now, action=ActionType.SEND_PAYMENT_LINK,
                             rung=_next_rung(history, event, now), index=n_contacts,
-                            rationale=remedy,
-                            slots={"merchant": event.merchant_name}))
+                            rationale=remedy, reason=reason,
+                            customer_name=customer.name))
         return out
 
     if reason is FailureReason.MANDATE_PAUSED:
         out.append(_contact(event, now, action=ActionType.SEND_MESSAGE,
                             rung=_next_rung(history, event, now), index=n_contacts,
-                            rationale=remedy,
-                            slots={"merchant": event.merchant_name}))
+                            rationale=remedy, reason=reason,
+                            customer_name=customer.name))
 
     if _debit_is_structurally_available(event, reason):
         needs_notice = event.method.value in ("upi_autopay", "card_subscription")
@@ -202,7 +222,7 @@ def propose(classification: Classification, event: FailureEvent, customer: Custo
                     rung=ChannelSeverity.SMS, index=n_contacts,
                     purpose=MessageCategory.SERVICE_INFERRED,
                     rationale="cl.6(a) pre-transaction notification, 24h before the debit",
-                    slots={"merchant": event.merchant_name}))
+                    reason=reason, customer_name=customer.name))
             return out
 
         at = payday_aligned(mature_at if mature_at and mature_at > now else now)

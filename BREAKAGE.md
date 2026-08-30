@@ -196,3 +196,43 @@ caught it before a recording did.
 **What it changed about how I build:** this is the whole reason "the CLI prints the frame
 DEMO.md specifies" is a done-condition on every session rather than a check before recording. It
 would have been found in a studio otherwise, at the cost of a whole take.
+
+## 2026-08-30 — my own I7 implementation had the exact bug I7 exists to catch
+
+**Where:** `src/agent/lang/render.py::_devanagari_numerals`, caught by
+`test_devanagari_digits_are_caught`
+**What I expected:** `numerals_in("Rs ४,९९९")` returns `{"4999"}`.
+**What happened:** it returned `{"4", "999"}`.
+**Why:** the ASCII path used `[\d,.]*` and handled group separators. The Devanagari path was a
+character-by-character scan that broke the run at the comma. So `४,९९९` became two tokens, the
+validator compared `4` and `999` against slot values containing neither, and the real number
+`4999` was never checked at all. The failure was in the *comparison*, not the detection — the
+worst kind, because the validator still fired, just on the wrong tokens.
+**Fix:** a regex over the Devanagari digit class that includes separators, exactly mirroring the
+ASCII path.
+**Second bug found while fixing the first:** `_normalise_number` stripped the decimal point
+along with the commas, so `Rs 4.50` and `Rs 450` normalised to the same token. A body could have
+stated an amount a hundred times the real one and been reported as grounded. `rupees()` emits a
+paise fraction whenever it is non-zero, so this was reachable, not hypothetical. Group separators
+are noise; the decimal point is not.
+**What it cost:** 20 minutes.
+**What it changed about how I build:** the plan told me the Devanagari case exists so the test
+does not pass vacuously. It turned out the Devanagari case exists because the *implementation*
+is wrong by default — every "handle unicode too" path I write is a second implementation of the
+ASCII one, and second implementations drift. The fix was to make the two paths the same shape,
+not to add a third test.
+
+## 2026-08-30 — the DLT variable cap deleted a feature I liked
+
+**Where:** `src/agent/lang/render.py::TEMPLATES`
+**What happened:** all six templates failed `check_dlt` with "4 variables, max 3 without
+recorded justification".
+**Why:** I wrote them with `{name}` as well as `{merchant}`, `{amount}` and `{reason}`, because a
+personalised dunning message reads better. The 2025 TCCCPR Schedule amendment caps content
+templates at three variables absent recorded justification.
+**Fix:** the personalisation came out. "It converts better" is not a recorded justification.
+**What it cost:** 10 minutes, and a slightly worse message.
+**What it changed about how I build:** this is the first time a compliance constraint in this
+repo removed a capability rather than merely re-timed one, and I nearly wrote the justification
+instead of deleting the variable. A template set that happened to satisfy the rule would not
+have demonstrated anything; one that had to be cut down does.

@@ -2,7 +2,7 @@ PY := .venv/bin/python
 SEEDS ?= 30
 ARMS  ?= A,B
 
-.PHONY: help test prove eval demo demo-frame demo-live report chaos check-glyphs refresh-cache lint regdoc explain chaos-duplicate run tail replay results demo-hinglish replay-first
+.PHONY: help test prove eval demo demo-frame demo-live report chaos check-glyphs refresh-cache lint regdoc explain chaos-duplicate run tail replay results demo-hinglish replay-first outreach outreach-adversarial
 
 help:
 	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | column -t -s "$$(printf '\t')"
@@ -56,6 +56,12 @@ check-glyphs:    ## fail if the demo would render tofu or break the 80-col grid
 
 refresh-cache:   ## re-record the LLM cache (then COMMIT the new entries)
 	RECOVERY_LLM=record $(PY) -m pytest tests/unit -q -k llm
+
+outreach:        ## render five Hinglish messages from real event slots, 0 network calls
+	@$(PY) -m src.ui.outreach $(A)
+
+outreach-adversarial:  ## the contamination beat: a promotional token flips ALLOW to DENY
+	@$(PY) -m src.ui.outreach --adversarial
 
 regdoc:          ## regenerate docs/REGULATIONS.md from config/policy.yaml
 	@$(PY) -m src.ui.regdoc

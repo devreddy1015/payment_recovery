@@ -7,7 +7,7 @@ classified reason and the available slots. Zero tokens, fully deterministic, and
 is what `make outreach` runs.
 
 `ModelDrafter` asks the model to pick a `template_id` and a slot mapping -- **never a
-body**. Structured output, through the Session 0 content-addressed cache, with
+body**. Structured output, through the content-addressed cache, with
 `stop_reason == "refusal"` handled before `response.content` is touched: a
 debt-collection message generator is exactly the prompt shape that draws a refusal,
 and an unguarded `content[0].text` is an `IndexError` in the middle of a demo.
@@ -16,7 +16,7 @@ and an unguarded `content[0].text` is an `IndexError` in the middle of a demo.
 welded on, so the validator and the gate can be shown doing their job.
 
   HONESTY NOTE, and it belongs in the code rather than only in the README: as of this
-  session `fixtures/llm_cache/` is EMPTY, because this machine has no Anthropic
+  writing `fixtures/llm_cache/` is EMPTY, because this machine has no Anthropic
   credentials. No live call has been recorded. `ModelDrafter` therefore cannot run in
   the default replay mode -- it raises `CacheMiss`, loudly, which is the designed
   behaviour. `InjectedDrafter` is a COMMITTED FIXTURE representing the kind of output

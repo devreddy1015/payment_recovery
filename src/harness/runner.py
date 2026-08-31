@@ -318,7 +318,7 @@ def _to_fixed_point(gate: Gate, proposal, event, customer, history, now):
 
     Without this a window MODIFY can land inside a cooldown and the system violates
     its own policy while reporting success -- the most likely real safety hole in the
-    finished system. Session 2 adds the ALLOW-stability test that proves it closed.
+    finished system. The ALLOW-stability test proves it closed.
     """
     verdict = gate.evaluate(proposal, event, customer, history, now)
     for _ in range(MODIFY_ITERATION_CAP):

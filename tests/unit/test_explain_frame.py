@@ -1,6 +1,6 @@
 """The `recovery explain` frame must be the one docs/DEMO.md specifies.
 
-"the CLI prints the frame DEMO.md specifies" is a done-condition on every session,
+"the CLI prints the frame DEMO.md specifies" is a standing done-condition,
 not a nicety. If the frame and the doc drift, the video is rehearsing something the
 repo no longer does.
 """

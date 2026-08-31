@@ -2,7 +2,7 @@
 
 Asserted as a SEQUENCE OF (rule_name, decision) PAIRS plus the terminal recovered
 amount -- **never on rendered text**. A golden file pinned to message wording churns
-on every copy edit and taxes every session until someone starts regenerating it
+on every copy edit and taxes every change until someone starts regenerating it
 without reading it, at which point it stops being a test.
 
 What this catches that no unit test does: the wiring. Tier 0 classifying, the

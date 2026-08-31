@@ -1,7 +1,7 @@
 """Tier 0: the 4-tuple classifier and the bounded proposal generator.
 
 Coverage is measured against the ambiguous share PRE-REGISTERED in
-`config/simulator.yaml` in Session 0, before the classifier existed. That is what
+`config/simulator.yaml` up front, before the classifier existed. That is what
 makes it a measurement rather than a dial.
 """
 

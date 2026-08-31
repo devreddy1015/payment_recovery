@@ -15,7 +15,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("event_id")
     r.add_argument("--explain", action="store_true")
     r.add_argument("--fixture", type=Path, default=None,
-                   help="render from a committed fixture instead of a run (Session 0 only)")
+                   help="render from a committed fixture instead of a run")
 
     e = sub.add_parser("eval", help="run the arms and print the rupee table")
     e.add_argument("--arms", default="A,B")

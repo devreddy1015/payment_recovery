@@ -1,4 +1,4 @@
-"""`make report` crashed with `KeyError: <Arm.B_PRIME>` because Session 8 added an arm
+"""`make report` crashed with `KeyError: <Arm.B_PRIME>` because a change added an arm
 to `headline.ARMS` and nothing forced the report's label map to follow. The report is
 the one build target with no other test standing behind it, so the drift only surfaced
 by running it. These two tests are that missing force.

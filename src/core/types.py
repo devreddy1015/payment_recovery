@@ -341,14 +341,14 @@ class ActionResult:
     recovered_paise: Money | None = None
     #: The customer revoked consent in response to this contact. ABSORBING from here.
     opted_out: bool = False
-    #: Free-text reply, romanised Hinglish. M8B parses it in Session 7.
+    #: Free-text reply, romanised Hinglish. M8B parses it.
     reply_text: str = ""
     detail: str = ""
 
 
 @dataclass(frozen=True, slots=True)
 class PromiseToPay:
-    """M8B output (Session 7). Present here so the audit schema is frozen today."""
+    """M8B output. Present here so the audit schema is frozen up front."""
 
     event_id: EventId
     customer_id: CustomerId

@@ -1,4 +1,4 @@
-"""Session 8: the estimator, Arm B-prime, and the log-level verifier.
+"""The estimator, Arm B-prime, and the log-level verifier.
 
 The headline number is the most attackable thing in this repo, so the machinery that
 produces it gets its own tests -- including tests that the machinery can be WRONG,

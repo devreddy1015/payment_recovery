@@ -1,4 +1,4 @@
-"""THE FROZEN INTERFACE. Written Session 0. Never changed.
+"""THE FROZEN INTERFACE. Written first. Never changed.
 
 Every arm implements `Decider`. The harness runs all five arms through an
 IDENTICAL code path, so any difference in the reported numbers is a difference in
@@ -51,8 +51,8 @@ def project_history(
 ) -> EventHistory:
     """The ONE fold from audit.jsonl to the policy engine's view of the past.
 
-    Implemented in src/audit/projection.py (built Session 1, because the arms cannot
-    read their own past without it; hardened for crash-resume in Session 3). Declared
+    Implemented in src/audit/projection.py (the arms cannot read their own past
+    without it, and it is hardened for crash-resume). Declared
     here so the signature is frozen alongside the protocol it serves.
     """
     from src.audit.projection import project_history as _impl

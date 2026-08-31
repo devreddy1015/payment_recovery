@@ -107,8 +107,8 @@ def render() -> str:
     for n in order:
         spec = policy[n]
         body = (raw[n.value].get("doc") or spec.rationale or "").strip()
-        pending = raw[n.value].get("pending_session")
-        tag = f"  *(predicate lands in Session {pending})*" if pending else ""
+        pending = raw[n.value].get("pending")
+        tag = "  *(predicate not yet implemented)*" if pending else ""
         out.append(f"### `{n.value}` — severity {spec.severity}, {spec.basis.value}{tag}\n")
         if spec.basis is RuleBasis.BUSINESS:
             out.append("**No citation, by schema.** This is our own default.\n")

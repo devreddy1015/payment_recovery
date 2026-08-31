@@ -73,7 +73,7 @@ customer:
   regulated_lender_customer_share: 0.0   # we are a merchant-side tool by default
 
 downtime:
-  # Raised from 6 in Session 4. At 6 outages across 45 days and four rails, an
+  # Raised from 6. At 6 outages across 45 days and four rails, an
   # ISSUER_DOWN failure essentially never coincided with an OPEN downtime at the next
   # decision instant, so the suppression metric read 0 and the rule was dead code
   # wearing a passing test. 24 is roughly one outage every other day across all

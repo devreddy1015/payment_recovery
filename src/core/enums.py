@@ -284,7 +284,7 @@ class RuleName(str, Enum):
 
 @unique
 class Intent(str, Enum):
-    """Reply-understanding output (M8B, Session 7)."""
+    """Reply-understanding output (M8B)."""
 
     PROMISE = "PROMISE"
     REFUSAL = "REFUSAL"

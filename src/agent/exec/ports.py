@@ -23,7 +23,7 @@ class ActionPort(Protocol):
 
 @runtime_checkable
 class AuditSink(Protocol):
-    """Append-only. `MemorySink` in Session 1, fsync'd `JsonlSink` in Session 3.
+    """Append-only. `MemorySink` in tests, fsync'd `JsonlSink` in a real run.
 
     Kept a port because "there is exactly one source of state" is a claim about the
     SHAPE of state, not about the filesystem.

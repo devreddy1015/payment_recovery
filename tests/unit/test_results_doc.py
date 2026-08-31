@@ -109,7 +109,7 @@ def test_nothing_anywhere_cites_a_test_file_that_does_not_exist():
     `config/pricing.yaml` opened with *"Cost accounting is ASSERTED, not estimated.
     tests/unit/test_cost_accounting.py checks the arithmetic against recorded
     response.usage"*. That file never existed. The comment was the only reference to
-    it in the repo, and it sat there reassuring me for eight sessions while `src/llm/`
+    it in the repo, and it sat there reassuring me for most of the build while `src/llm/`
     had no test at all.
 
     A citation is a claim. This sweeps every doc and every config for one.

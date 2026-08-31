@@ -102,9 +102,9 @@ def test_every_citation_resolves_against_the_source_register():
 
     Anchors checked are the parts a fact-checker would look up: acronyms
     (TCCCPR, DPDP, RBI) and document numbers (anything with a slash in it, e.g.
-    RBI/DPSS/2026-27/396, DOR.RRC.REC.302/33-01-010/2025-26). Session 2 generates
-    docs/REGULATIONS.md from policy.yaml and diffs the two; this is the check that
-    holds until then, and it is the one that catches a citation invented in code."""
+    RBI/DPSS/2026-27/396, DOR.RRC.REC.302/33-01-010/2025-26). src/ui/regdoc.py generates
+    docs/REGULATIONS.md from policy.yaml and diffs the two; this is the complementary
+    check, and it is the one that catches a citation invented in code."""
     register = (CONFIG_DIR.parent / "docs" / "REGULATIONS-SOURCE.md").read_text(encoding="utf-8")
     missing = []
     for name, spec in load_policy().items():

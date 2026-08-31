@@ -1,7 +1,7 @@
 version: 1
 seeds: 30
 run_id_prefix: "run"
-arms: [A, B, C]                 # B_PRIME added Session 8; D added Session 4
+arms: [A, B, C]                 # B_PRIME and D also exist; see src/harness/arms.py
 horizon_days: 45
 audit_path: "out/audit.jsonl"
 timezone: "Asia/Kolkata"

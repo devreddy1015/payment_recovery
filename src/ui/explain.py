@@ -178,7 +178,7 @@ def render_policy(verdict: PolicyVerdict, proposal: ActionProposal,
                   console: Console) -> None:
     """The ladder alone, with no event header. `recovery try` prints one header and
     then several of these, because tier 0 can propose more than one action for a
-    single failure -- and two renderers would drift within a session."""
+    single failure -- and two renderers would drift."""
     head = (f"  propose  {proposal.action_type.value} "
             f"{rupees_short(proposal.amount_paise)}   "
             f"{proposal.scheduled_at:%Y-%m-%d %H:%M} IST")

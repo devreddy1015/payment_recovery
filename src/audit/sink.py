@@ -17,7 +17,7 @@ BROADCAST = CustomerId("*")
 
 
 class MemorySink:
-    """Session 1. Session 3 adds `JsonlSink`, which is this plus fsync and a file."""
+    """In-memory sink for tests. `JsonlSink` is this plus fsync and a file."""
 
     __slots__ = ("_records", "_by_customer", "_seq")
 

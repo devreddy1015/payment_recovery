@@ -1,5 +1,5 @@
 {
-  "_comment": "The PROTECTED frame. Hand-written in Session 0 so every later session has a target to render. From Session 1 the same frame must be produced from a real seeded run, not from this file.",
+  "_comment": "The PROTECTED frame. Hand-written up front so there is always a target to render. The same frame must also be produced from a real seeded run, not only from this file.",
   "event_id": "evt_10427",
   "customer_id": "cust_3391",
   "customer_name": "Vaayu Fitness",

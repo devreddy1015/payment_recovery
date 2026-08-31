@@ -92,13 +92,13 @@ def load_policy() -> dict[RuleName, RuleSpec]:
 
 
 def implemented_rules() -> dict[RuleName, RuleSpec]:
-    """Rules whose predicate exists today. `pending_session` marks the ones that do
+    """Rules whose predicate exists today. `pending` marks the ones that do
     not; `enabled: false` alone means implemented but off by default (the
     RECOVERY_AGENT_HOURS case, which is the point of its negative test)."""
     raw = {r["name"]: r for r in load_yaml("policy.yaml")["rules"]}
     return {
         n: s for n, s in load_policy().items()
-        if "pending_session" not in raw[n.value]
+        if "pending" not in raw[n.value]
     }
 
 
@@ -119,7 +119,7 @@ def calibration_sources() -> dict[str, str]:
     return out
 
 
-#: Session 8. Temporary calibration overrides for the misspecification sweep and the
+#: Temporary calibration overrides for the misspecification sweep and the
 #: crossover analysis. NOT a config mechanism for production paths: every override is
 #: recorded in the report next to the number it produced, because a swept result whose
 #: sweep point is not printed beside it is indistinguishable from a tuned one.

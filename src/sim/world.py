@@ -239,7 +239,7 @@ class WorldRuntime:
 
         # ENGAGEMENT first, then content. A customer who does not engage sends no
         # reply at all -- silence. Drawing the reply and the payment independently,
-        # which is what this did until Session 7, let a customer say "kal kar dunga"
+        # which is what this did originally, let a customer say "kal kar dunga"
         # and then be modelled as never having engaged, so the observed promise-kept
         # rate came out at 0.03 against a calibrated 0.58. The reply IS the
         # engagement; what happens next depends on what she said.

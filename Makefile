@@ -18,8 +18,8 @@ eval:            ## run the arms and print the rupee table  (make eval ARMS=A,B 
 
 demo: demo-frame run replay-first eval  ## the recording sequence, in DEMO.md order
 
-demo-hinglish: check-glyphs  ## the beats that render Devanagari -- glyph-gated (Session 6)
-	@echo "Session 6 beats; check-glyphs must be green before recording these."
+demo-hinglish: check-glyphs  ## the beats that render Devanagari -- glyph-gated
+	@echo "Hinglish beats; check-glyphs must be green before recording these."
 
 replay-first:    ## replay whatever the last run produced first
 	@$(PY) -m recovery replay $$($(PY) -c "import json,sys;print(json.loads(open('out/audit.jsonl').readline())['event_id'])") --explain

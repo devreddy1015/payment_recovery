@@ -52,7 +52,7 @@ class CaseTruth:
     #: P(customer acts | contacted), before channel and decay adjustment.
     response_propensity: float
     #: The literal romanised Hinglish the customer would send back. M8B parses this
-    #: in Session 7; nothing reads it before then.
+    #: string; nothing in the world model reads it.
     reply_text: str
     #: Whether this customer would revoke consent if contacted once too often.
     will_opt_out: bool

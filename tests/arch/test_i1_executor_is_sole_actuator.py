@@ -8,7 +8,7 @@ Two proofs, because either alone is weak:
 
 Plus the POSITIVE case. A runtime guard that has only ever been observed to refuse is
 indistinguishable from a guard that refuses everything -- which is exactly the bug
-this repo shipped in Session 0 and found in Session 1. See BREAKAGE.md.
+this repo shipped early and found later. See BREAKAGE.md.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ def test_no_module_outside_the_executor_constructs_an_executed_action():
 
 
 def test_the_runtime_guard_admits_the_executor():
-    """The POSITIVE half. This is the test that would have caught the Session 0 bug
+    """The POSITIVE half. This is the test that would have caught the original bug
     on the day it was written."""
     from src.agent.exec.executor import _assert_guard_admits_executor
     _assert_guard_admits_executor()          # must NOT raise
@@ -64,7 +64,7 @@ def test_the_runtime_guard_refuses_everyone_else():
 def test_the_allowlist_is_not_a_constructor_parameter():
     """`_ALLOWED_CONSTRUCTOR` must be a ClassVar. As an annotated field it is a
     constructor PARAMETER, and any caller could pass its own module name and walk
-    straight through the guard. That was the second Session 0 bug."""
+    straight through the guard. That was the second such bug."""
     import dataclasses
     names = {f.name for f in dataclasses.fields(ExecutedAction)}
     assert "_ALLOWED_CONSTRUCTOR" not in names

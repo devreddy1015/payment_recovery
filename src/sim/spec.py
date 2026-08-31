@@ -66,7 +66,7 @@ _INSTRUMENT_KEY: Mapping[PaymentMethod, str] = {
 #
 # The intent pool is what a replying customer actually says, and it is independent of
 # why the payment failed: someone told their mandate is dead still replies "kal kar
-# dunga". Keying replies only on the reason -- which this did until Session 7 -- meant
+# dunga". Keying replies only on the reason -- which this did originally -- meant
 # no reply in a whole run ever parsed as a promise, so PROMISE_ACTIVE had unit tests
 # and no path to firing. See BREAKAGE.md.
 #: The offset each PROMISE phrase means, in days. Ground truth: the agent must
@@ -260,7 +260,7 @@ def generate(seed: int, rng: random.Random) -> WorldSpec:
 
     # Downtimes FIRST: an ISSUER_DOWN failure is CAUSED by an outage, so the outage
     # has to exist before the failure can be placed inside it. Generating the two
-    # independently -- which is what this did until Session 4 -- means they never
+    # independently -- which is what this did originally -- means they never
     # coincide, the suppression rule never fires, and its test passes vacuously.
     downtimes = _generate_downtimes(rng, sim, start, horizon)
     cases = _generate_cases(seed, rng, sim, start, horizon, customers, cust_method,

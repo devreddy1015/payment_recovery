@@ -295,7 +295,7 @@ rules:
       live instrument -- that is the exact stale-citation error we avoid on the e-mandate side.
 
 # ---------------------------------------------------------------------------
-# Message construction constraints (Session 6). NOT policy rules -- these shape
+# Message construction constraints. NOT policy rules -- these shape
 # what the renderer may build, before any rule evaluates it.
 # ---------------------------------------------------------------------------
 dlt:

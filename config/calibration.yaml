@@ -8,10 +8,10 @@ version: 1
 
 organic_recovery:
   # P(customer pays with NO intervention at all) -- Arm A. The single most
-  # important sensitivity parameter in the project; swept in Session 8.
+  # important sensitivity parameter in the project; swept in the crossover analysis.
   base_rate_30d:
     value: 0.22
-    source: "ASSUMPTION -- swept from 0.05 to 0.60 in the Session 8 sensitivity analysis; the crossover point is reported, not hidden"
+    source: "ASSUMPTION -- swept from 0.05 to 0.60 in the sensitivity analysis; the crossover point is reported, not hidden"
   daily_hazard_shape:
     value: 2.1
     source: "ASSUMPTION -- Weibull shape >1 encodes 'recovery gets less likely as the failure ages'"
@@ -83,7 +83,7 @@ reply:
     source: "ASSUMPTION -- P(a stated promise-to-pay is honoured by its date)"
 
 # ---------------------------------------------------------------------------
-# Added Session 1. The world's failure model. Every one of these is OURS: the
+# The world's failure model. Every one of these is OURS: the
 # `source:` says so in those words rather than dressing an assumption as data.
 # ---------------------------------------------------------------------------
 
@@ -105,7 +105,7 @@ failure_reason_mix:
       LIMIT_EXCEEDED: 0.08
       INSTRUMENT_BLOCKED: 0.05
       PLATFORM_ERROR: 0.04
-    source: "ASSUMPTION -- the CATEGORIES are Razorpay's documented reason->remedy table for UPI subsequent payments (https://razorpay.com/docs/payments/subscriptions/upi/subsequent-payments/); the WEIGHTS are mine and are swept in Session 8"
+    source: "ASSUMPTION -- the CATEGORIES are Razorpay's documented reason->remedy table for UPI subsequent payments (https://razorpay.com/docs/payments/subscriptions/upi/subsequent-payments/); the WEIGHTS are mine and are swept in the sensitivity analysis"
   card_subscription:
     value:
       INSUFFICIENT_FUNDS: 0.45

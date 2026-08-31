@@ -285,7 +285,10 @@ def build_report() -> int:
     OUT.write_text(
         "<!doctype html><meta charset='utf-8'>"
         "<title>Control Arm &mdash; measurement report</title>"
-        f"<style>{CSS}</style>" + "".join(body), encoding="utf-8")
+        f"<style>{CSS}</style>"
+        "<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>"
+        "<script defer src='/_vercel/insights/script.js'></script>"
+        + "".join(body), encoding="utf-8")
     COMMITTED.write_text(OUT.read_text(encoding="utf-8"), encoding="utf-8")
     print(f"wrote {OUT.relative_to(ROOT)} and {COMMITTED.relative_to(ROOT)} "
           f"({OUT.stat().st_size // 1024} KB)")

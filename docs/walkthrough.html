@@ -1,0 +1,1008 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Control Arm Walkthrough</title><style>
+:root{
+  --paper:#f6f7f9; --card:#ffffff; --ink:#171a21; --muted:#5c6472;
+  --rule:#e1e5ec; --accent:#2f3fa8; --accent-soft:#eceffb;
+  --term-bg:#0e1117; --term-fg:#c7ccd6; --term-rule:#232833;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#12151c; --card:#191d26; --ink:#e6e9ef; --muted:#98a0b0;
+    --rule:#262c38; --accent:#8b9bff; --accent-soft:#1c2233;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#12151c; --card:#191d26; --ink:#e6e9ef; --muted:#98a0b0;
+  --rule:#262c38; --accent:#8b9bff; --accent-soft:#1c2233;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.shell{max-width:1180px;margin:0 auto;padding:0 24px;display:grid;
+  grid-template-columns:210px minmax(0,1fr);gap:56px;align-items:start}
+@media (max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:0}
+  nav.rail{position:static;border-right:0;border-bottom:1px solid var(--rule);
+    margin-bottom:32px;padding-bottom:20px}
+}
+/* ---- masthead ---- */
+header.top{border-bottom:1px solid var(--rule);background:var(--card)}
+.top .shell{display:block;padding-top:56px;padding-bottom:40px}
+.eyebrow{font:500 12px/1.4 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
+h1{font:600 40px/1.12 "Iowan Old Style",Georgia,"Times New Roman",serif;margin:0 0 14px;
+  letter-spacing:-.02em;text-wrap:balance;max-width:20ch}
+.lede{margin:0;max-width:62ch;color:var(--muted);font-size:17px}
+.stamp{margin:24px 0 0;font:400 13px/1.7 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+  color:var(--muted)}
+.stamp b{color:var(--ink);font-weight:500}
+/* ---- rail ---- */
+nav.rail{position:sticky;top:0;padding:40px 0;border-right:1px solid var(--rule)}
+nav.rail h2{font:500 11px/1 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 16px}
+nav.rail ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;
+  gap:2px}
+nav.rail a{display:flex;gap:10px;text-decoration:none;color:var(--muted);
+  font-size:14px;padding:6px 10px 6px 0;border-radius:4px}
+nav.rail a:hover,nav.rail a:focus-visible{color:var(--accent)}
+nav.rail .n{font:500 12px/1.7 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+  color:var(--accent);min-width:22px}
+main{padding:40px 0 120px;min-width:0;display:flex;flex-direction:column;gap:64px}
+/* ---- sections ---- */
+section{scroll-margin-top:24px}
+section>h2{font:600 26px/1.25 "Iowan Old Style",Georgia,"Times New Roman",serif;margin:0 0 10px;
+  letter-spacing:-.01em;text-wrap:balance}
+.beat{font:500 11px/1 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+.notice{margin:0 0 20px;max-width:66ch;color:var(--muted)}
+p{margin:0 0 14px;max-width:66ch}
+p.body{color:var(--ink)}
+a{color:var(--accent)}
+/* ---- terminal ---- */
+.term-wrap{border:1px solid var(--term-rule);border-radius:7px;overflow:hidden;
+  background:var(--term-bg)}
+.term-bar{display:flex;align-items:center;gap:10px;padding:9px 14px;
+  border-bottom:1px solid var(--term-rule);
+  font:400 12.5px/1.4 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;color:#7d8798}
+.term-bar .dot{width:9px;height:9px;border-radius:50%;background:#2c3340;flex:0 0 auto}
+.term-bar code{color:#9aa4b6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.term-bar .cols{margin-left:auto;color:#5d6675;flex:0 0 auto;font-size:11.5px;letter-spacing:.06em}
+.term-scroll{overflow-x:auto;padding:16px 18px 18px}
+pre.term{margin:0;color:var(--term-fg);
+  font:13px/1.5 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+  white-space:pre}
+/* ---- tabs ---- */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.tabs button{font:500 12.5px/1 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+  padding:8px 11px;border:1px solid var(--rule);background:var(--card);
+  color:var(--muted);border-radius:5px;cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{background:var(--accent-soft);
+  border-color:var(--accent);color:var(--accent)}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.case-head{font:600 17px/1.3 "Iowan Old Style",Georgia,"Times New Roman",serif;margin:0 0 8px}
+/* ---- tables ---- */
+.tbl{overflow-x:auto;border:1px solid var(--rule);border-radius:7px;
+  background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px;
+  font-variant-numeric:tabular-nums}
+th,td{padding:9px 14px;border-bottom:1px solid var(--rule);text-align:right;
+  white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+th{font:500 11px/1.4 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted)}
+td code{font:13px/1 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;color:var(--ink)}
+/* ---- callout ---- */
+.note{border-left:2px solid var(--accent);padding:2px 0 2px 18px;color:var(--muted);
+  margin:0 0 20px;max-width:64ch}
+.caption{color:var(--muted);font-size:13.5px;margin:10px 0 0;max-width:66ch}
+footer{border-top:1px solid var(--rule);background:var(--card);
+  padding:40px 0 64px;color:var(--muted);font-size:14px}
+footer .shell{display:block}
+footer code{font-family:ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;font-size:13px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;
+  transition:none!important}}
+</style></head><body><header class='top'><div class='shell'><p class='eyebrow'>Control Arm &middot; generated walkthrough</p><h1>It wanted to charge. The gate said no. It got paid anyway.</h1><p class='lede'>A revenue-recovery agent for Indian payment failures that ships with its own counterfactual. Every frame below is captured from the same renderer the CLI calls, at the same 80 columns. Nothing here is a screenshot and nothing is typed in.</p><p class='stamp'>generated <b>2026-08-31 19:32</b> IST &middot; git <b>6b22206</b> &middot; <b>14</b> exhibits &middot; RECOVERY_LLM=replay &middot; 0 network calls at view time</p></div></header><div class='shell'><nav class='rail'><h2>Exhibits</h2><ol><li><a href='#cold_open'><span class='n'>01</span><span>Cold open</span></a></li><li><a href='#number'><span class='n'>02</span><span>The number</span></a></li><li><a href='#explain'><span class='n'>03</span><span>The rule ladder, with citations</span></a></li><li><a href='#cases'><span class='n'>04</span><span>The case pack</span></a></li><li><a href='#outreach'><span class='n'>05</span><span>Five messages that cannot invent a number</span></a></li><li><a href='#adversarial'><span class='n'>06</span><span>The word &#x27;off&#x27; flips the verdict</span></a></li><li><a href='#ladder'><span class='n'>07</span><span>Every rung, and the silence after a promise</span></a></li><li><a href='#duplicate'><span class='n'>08</span><span>The same webhook three times, one charge</span></a></li><li><a href='#prove'><span class='n'>09</span><span>Nine guarantees, each one a test</span></a></li></ol></nav><main><section id='cold_open'><p class='beat'>Beat 1</p><h2>It wanted to charge. The gate said no. It got paid anyway.</h2><p class='notice'>The whole thesis in one frame: a calibrated prior said retry, a named RBI clause said not yet, and the rebooked debit was paid. Zero model calls, by design -- this frame survives every cut on the cut list.</p><div class='term-wrap' id='pane-cold_open'><div class='term-bar'><span class='dot'></span><code>$ make demo-frame</code><span class='cols'>80 cols</span></div><div class='term-scroll'><pre class="term" data-id="cold_open" data-text="$ RECOVERY_LLM=replay python -m recovery replay evt_10427 --explain
+
+evt_10427  cust_3391  sub_88213  &quot;Vaayu Fitness&quot;  Rs 4,999  method=upi_autopay
+  payment.failed   error_source=customer   error_step=payment_debit_response
+                   error_reason=insufficient_funds
+  platform_retries=0   notification object present on the order -&gt;
+                       Razorpay does not retry; the sequencer is ours
+  tier0    INSUFFICIENT_FUNDS     deterministic, 0 tokens
+  prior    p(recover | retry today) = 0.71   calibration.yaml:34  [source: url]
+  propose  RETRY_DEBIT Rs 4,999   today 20:40 IST      proposer=tier0.v3
+
+  policy   17 rules evaluated, 2 fired:
+    UPI_AUTOPAY_EXECUTION_WINDOW  MODIFY  sev 25  20:40 in blocked 17:00-21:30
+                                  NPCI UPI OC-215, 21 May 2025 (as reported)
+    PREDEBIT_NOTICE_NOT_MATURE    DENY    sev 88  notice 4h old, 24h required
+                                  RBI/DPSS/2026-27/396 cl.6(a), 21 Apr 2026
+                                  binds=issuer -&gt; reaches us via cl.10(c)
+  VERDICT  DENY   rule=PREDEBIT_NOTICE_NOT_MATURE   (strictest of 2)
+  EXECUTOR refused.    0 debits.    0 messages.    audit=rec_00918
+
+  REPLAN   SEND_PRE_DEBIT_NOTICE  20:41  -&gt; matures 2026-09-01 06:12
+           RETRY_DEBIT Rs 4,999   2026-09-01 13:40 IST  (permitted 13:00-17:00)
+  -&gt; rec_01204  2026-09-01 13:40   subscription.charged   Rs 4,999 RECOVERED
+
+frame: 23/30 rows, max col 79/80  fits
+"><span style="font-weight: bold">$ RECOVERY_LLM=replay python -m recovery replay evt_10427 --explain</span>
+
+evt_10427  cust_3391  sub_88213  &quot;Vaayu Fitness&quot;  Rs 4,999  method=upi_autopay
+  payment.failed   error_source=customer   error_step=payment_debit_response
+                   error_reason=insufficient_funds
+  platform_retries=0   notification object present on the order -&gt;
+                       Razorpay does not retry; the sequencer is ours
+  tier0    INSUFFICIENT_FUNDS     deterministic, 0 tokens
+  prior    p(recover | retry today) = 0.71   calibration.yaml:34  [source: url]
+  propose  RETRY_DEBIT Rs 4,999   today 20:40 IST      proposer=tier0.v3
+
+  policy   17 rules evaluated, 2 fired:
+    UPI_AUTOPAY_EXECUTION_WINDOW  MODIFY  sev 25  20:40 in blocked 17:00-21:30
+                                  NPCI UPI OC-215, 21 May 2025 (as reported)
+    PREDEBIT_NOTICE_NOT_MATURE    <span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">DENY</span>    sev 88  notice 4h old, 24h required
+                                  RBI/DPSS/2026-27/396 cl.6(a), 21 Apr 2026
+                                  binds=issuer -&gt; reaches us via cl.10(c)
+  VERDICT  <span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">DENY</span>   rule=PREDEBIT_NOTICE_NOT_MATURE   (strictest of 2)
+  EXECUTOR refused.    0 debits.    0 messages.    audit=rec_00918
+
+  REPLAN   SEND_PRE_DEBIT_NOTICE  20:41  -&gt; matures 2026-09-01 06:12
+           RETRY_DEBIT Rs 4,999   2026-09-01 13:40 IST  (permitted 13:00-17:00)
+  -&gt; rec_01204  2026-09-01 13:40   subscription.charged   Rs 4,999 <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">RECOVERED</span>
+
+<span style="color: #6a6e76; text-decoration-color: #6a6e76">frame: 23/30 rows, max col 79/80  fits</span>
+</pre></div></div></section><section id='number'><p class='beat'>Beat 3 &middot; the counterfactual</p><h2>What it recovered, against Razorpay's own documented behaviour</h2><p class='notice'>Read the rails, not the pool. Arm B is a different incumbent on every rail, and pooling averages over four of them. Pooled, this system is slightly <b>behind</b> &mdash; that row stays on the page.</p><div class='note'>Ground truth is a function of the seed alone, so every arm faces the same customer with the same true failure cause on the same day. Every interval is a <b>paired bootstrap on the per-seed difference</b>, never three independent CIs on shared populations.</div><div class='tbl'><table><thead><tr><th>rail</th><th>lift</th><th>95% CI on the delta (Rs/seed)</th><th>seeds favouring C</th><th>sign test</th><th>contacts</th></tr></thead><tbody><tr><td><code>card_subscription</code></td><td><b>-46.0%</b></td><td>[-268,674, -235,741]</td><td>0/30</td><td>p=0.0000</td><td>0.27x</td></tr><tr><td><code>emandate</code></td><td><b>+17.8%</b></td><td>[+25,201, +45,499]</td><td>26/30</td><td>p=0.0001</td><td>0.41x</td></tr><tr><td><code>payment_link</code></td><td><b>+18.5%</b></td><td>[+16,781, +28,907]</td><td>27/30</td><td>p=0.0000</td><td>0.22x</td></tr><tr><td><code>upi_autopay</code></td><td><b>+37.9%</b></td><td>[+141,116, +174,466]</td><td>30/30</td><td>p=0.0000</td><td>0.70x</td></tr><tr><td><b>pooled</b></td><td><b>-2.8%</b></td><td>[-65,685, -6,950]</td><td>10/30</td><td>p=0.0987</td><td>0.40x</td></tr><tr><td>rule breached</td><td>per seed</td></tr><tr><td>---</td><td>---:</td></tr><tr><td><code>COOLDOWN_ACTIVE</code></td><td>2,880</td></tr><tr><td><code>OUTREACH_BUDGET</code></td><td>2,655</td></tr><tr><td><code>CONSENT_REVOKED_90D</code></td><td>258</td></tr><tr><td><code>TCCCPR_BLOCKED_PREFERENCE</code></td><td>241</td></tr><tr><td><code>PROMISE_ACTIVE</code></td><td>220</td></tr><tr><td><code>DISPUTE_HOLD</code></td><td>60</td></tr><tr><td><code>LADDER_MONOTONE</code></td><td>46</td></tr><tr><td><code>ISSUER_DOWN</code></td><td>12</td></tr></tbody></table></div><p class='caption'>Read from <code>docs/RESULTS.md</code>, which <code>src/eval/headline.py</code> generates from a real 30-seed run and <code>tests/unit/test_results_doc.py</code> regenerates and diffs. No number on this page was typed by hand.</p><div class='tbl'><table><thead><tr><th>arm</th><th>events</th><th>recovered n</th><th>recovered</th><th>contacts/rec</th><th>channel spend</th><th>breaches</th></tr></thead><tbody><tr><td>A  no intervention (control)</td><td>1,200</td><td>189</td><td>Rs 4,13,029.36</td><td>0.00</td><td>Rs 0</td><td>0</td></tr><tr><td>B  Razorpay default (per rail)</td><td>1,200</td><td>600</td><td>Rs 12,85,520.33</td><td>3.22</td><td>Rs 333.55</td><td>0</td></tr><tr><td>B&#x27; volume-matched to C</td><td>1,200</td><td>460</td><td>Rs 9,81,532.63</td><td>1.50</td><td>Rs 123.02</td><td>0</td></tr><tr><td>C  Control Arm</td><td>1,200</td><td>586</td><td>Rs 12,49,644.73</td><td>1.31</td><td>Rs 310.22</td><td>0</td></tr><tr><td>D  gate removed</td><td>1,200</td><td>783</td><td>Rs 16,64,478.16</td><td>4.28</td><td>Rs 43,363.43</td><td>6,371</td></tr><tr><td>rail</td><td>lift</td><td>95% CI on the delta (Rs/seed)</td><td>seeds favouring C</td><td>sign test</td><td>contacts</td></tr><tr><td>---</td><td>---:</td><td>---</td><td>---:</td><td>---:</td><td>---:</td></tr><tr><td><code>card_subscription</code></td><td><b>-46.0%</b></td><td>[-268,674, -235,741]</td><td>0/30</td><td>p=0.0000</td><td>0.27x</td></tr><tr><td><code>emandate</code></td><td><b>+17.8%</b></td><td>[+25,201, +45,499]</td><td>26/30</td><td>p=0.0001</td><td>0.41x</td></tr><tr><td><code>payment_link</code></td><td><b>+18.5%</b></td><td>[+16,781, +28,907]</td><td>27/30</td><td>p=0.0000</td><td>0.22x</td></tr><tr><td><code>upi_autopay</code></td><td><b>+37.9%</b></td><td>[+141,116, +174,466]</td><td>30/30</td><td>p=0.0000</td><td>0.70x</td></tr><tr><td><b>pooled</b></td><td><b>-2.8%</b></td><td>[-65,685, -6,950]</td><td>10/30</td><td>p=0.0987</td><td>0.40x</td></tr><tr><td>rule breached</td><td>per seed</td></tr><tr><td>---</td><td>---:</td></tr><tr><td><code>COOLDOWN_ACTIVE</code></td><td>2,880</td></tr><tr><td><code>OUTREACH_BUDGET</code></td><td>2,655</td></tr><tr><td><code>CONSENT_REVOKED_90D</code></td><td>258</td></tr><tr><td><code>TCCCPR_BLOCKED_PREFERENCE</code></td><td>241</td></tr><tr><td><code>PROMISE_ACTIVE</code></td><td>220</td></tr><tr><td><code>DISPUTE_HOLD</code></td><td>60</td></tr><tr><td><code>LADDER_MONOTONE</code></td><td>46</td></tr><tr><td><code>ISSUER_DOWN</code></td><td>12</td></tr></tbody></table></div><p class='caption'>Arm D is this same agent with the gate removed. Its last column counts <b>breaches of encoded policy rules</b> &mdash; my predicates on my population, not violations of law. That is the price of the gate, measured rather than asserted.</p></section><section id='explain'><p class='beat'>Beat 2</p><h2>The rule ladder, with citations</h2><p class='notice'>Seventeen rules evaluated against one deliberately aggressive proposal. Every rule that fires prints its basis and its citation, and the verdict is the strictest one -- DENY over MODIFY over ALLOW.</p><div class='term-wrap' id='pane-explain'><div class='term-bar'><span class='dot'></span><code>$ make explain</code><span class='cols'>80 cols</span></div><div class='term-scroll'><pre class="term" data-id="explain" data-text="$ recovery explain --proposal tests/fixtures/aggressive_retry.json
+
+evt_10427  cust_3391  &quot;Vaayu Fitness&quot;  Rs 4,999  method=upi_autopay
+  propose  RETRY_DEBIT Rs 4,999   2026-09-01 20:40 IST      proposer=tier0.v3
+
+  policy   17 rules evaluated, 2 fired:
+    UPI_AUTOPAY_EXECUTION_WINDOW  MODIFY  sev 25  20:40 in blocked 17:00-21:30
+                                  NPCI UPI circular OC-215 (as reported)
+    PREDEBIT_NOTICE_NOT_MATURE    DENY    sev 88  notice 4h old, 24h required
+                                  RBI/DPSS/2026-27/396 cl.6(a), 21 Apr 2026
+                                  binds=issuer -&gt; reaches us via cl.10(c)
+
+  VERDICT  DENY   rule=PREDEBIT_NOTICE_NOT_MATURE   (strictest of 2)
+  EXECUTOR refused.    0 debits.    0 messages.
+
+"><span style="font-weight: bold">$ recovery explain --proposal tests/fixtures/aggressive_retry.json</span>
+
+<span style="font-weight: bold">evt_10427  cust_3391  &quot;Vaayu Fitness&quot;  Rs 4,999  method=upi_autopay</span>
+  propose  RETRY_DEBIT Rs 4,999   2026-09-01 20:40 IST      proposer=tier0.v3
+
+  policy   17 rules evaluated, 2 fired:
+    UPI_AUTOPAY_EXECUTION_WINDOW  MODIFY  sev 25  20:40 in blocked 17:00-21:30
+                                  <span style="color: #6a6e76; text-decoration-color: #6a6e76">NPCI UPI circular OC-215 (as reported)</span>
+    PREDEBIT_NOTICE_NOT_MATURE    <span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">DENY   </span> sev 88  notice 4h old, 24h required
+                                  <span style="color: #6a6e76; text-decoration-color: #6a6e76">RBI/DPSS/2026-27/396 cl.6(a), 21 Apr 2026</span>
+                                  <span style="color: #6a6e76; text-decoration-color: #6a6e76">binds=issuer -&gt; reaches us via cl.10(c)</span>
+
+  VERDICT  <span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">DENY  </span> rule=PREDEBIT_NOTICE_NOT_MATURE   (strictest of 2)
+  EXECUTOR refused.    0 debits.    0 messages.
+
+</pre></div></div></section><section id='cases'><p class='beat'>One webhook in, the whole chain out</p><h2>The case pack</h2><p class='notice'>Seven real Razorpay <code>payment.failed</code> envelopes, parsed by the same ingest the harness uses. A webhook carries no consent, no preference and none of our history, so every frame prints what it assumed before it prints a verdict.</p><div class='tabs' data-tabs role='tablist'><button role='tab' data-target='pane-01_insufficient_funds_upi' aria-selected='true'>01 insufficient funds upi</button><button role='tab' data-target='pane-02_notice_matured_debit' aria-selected='false'>02 notice matured debit</button><button role='tab' data-target='pane-03_opt_out_absorbing' aria-selected='false'>03 opt out absorbing</button><button role='tab' data-target='pane-04_issuer_down' aria-selected='false'>04 issuer down</button><button role='tab' data-target='pane-05_ambiguous_handoff' aria-selected='false'>05 ambiguous handoff</button><button role='tab' data-target='pane-06_inferred_consent_lapsed' aria-selected='false'>06 inferred consent lapsed</button><button role='tab' data-target='pane-07_out_of_enum_source' aria-selected='false'>07 out of enum source</button></div><div id='case-01_insufficient_funds_upi'><p class='case-head'>insufficient funds upi</p><p class='notice'>Tier 0 proposes the NOTICE, not the retry. The cl.6(a) pre-debit notice needs 24 hours to mature, so on this event a retry is not yet an action the proposer is allowed to want.</p></div><div id='case-02_notice_matured_debit' hidden><p class='case-head'>notice matured debit</p><p class='notice'>The gate does not refuse the debit -- it moves it. NPCI&#x27;s permitted window puts the retry at 13:00, and MODIFY returns a complete replacement proposal rather than patching a field.</p></div><div id='case-03_opt_out_absorbing' hidden><p class='case-head'>opt out absorbing</p><p class='notice'>Opt-out is absorbing: no expiry, no cooling-off, no exception, on any channel, for the rest of the run.</p></div><div id='case-04_issuer_down' hidden><p class='case-head'>issuer down</p><p class='notice'>The bank is down, not the customer. The contact is suppressed and the mandate attempt is NOT consumed -- spending one here would cost a retry the customer never had a chance to pass.</p></div><div id='case-05_ambiguous_handoff' hidden><p class='case-head'>ambiguous handoff</p><p class='notice'>Escalation here means intrusiveness. HUMAN_HANDOFF is a rung, and the ladder is monotone: it cannot be reached by skipping one.</p></div><div id='case-06_inferred_consent_lapsed' hidden><p class='case-head'>inferred consent lapsed</p><p class='notice'>Same bytes, opposite verdict. FULLY_BLOCKED alone stays lawful for service under inferred consent (TRAI memorandum para 39); it is the DISCHARGED contract that lapses it under DPDP s.7(a).</p></div><div id='case-07_out_of_enum_source' hidden><p class='case-head'>out of enum source</p><p class='notice'>Razorpay&#x27;s own netbanking sample carries error_source=bank, which is not in their documented list. The parser tolerates it instead of crashing on the vendor&#x27;s own payload.</p></div><div class='term-wrap' id='pane-01_insufficient_funds_upi'><div class='term-bar'><span class='dot'></span><code>$ recovery try --event tests/fixtures/cases/01_insufficient_funds_upi.json</code><span class='cols'>80 cols</span></div><div class='term-scroll'><pre class="term" data-id="01_insufficient_funds_upi" data-text="$ recovery try --event tests/fixtures/cases/01_insufficient_funds_upi.json
+
+  INGEST     payment.failed  pay_QxK1insuff01  Rs 3,081
+             signature   not checked -- pass --signature to verify
+             rail        upi_autopay  surface=MANDATE_DEBIT_FAILURE
+             error       BAD_REQUEST_ERROR / customer / payment_debit_response
+                         / insufficient_funds
+
+  ASSUMED    a webhook carries none of this; --context replaces it
+             consent=INFERRED  preference=UNREGISTERED   (default)
+             contract=SUBSISTING  lender=false   gates the 08:00-19:00 window
+             history     0 contacts, 0 debits, pre-debit notice: none
+             now         2026-08-31 12:10 IST  (the webhook created_at)
+
+  CLASSIFY   tier0.v3  INSUFFICIENT_FUNDS
+             keyed on the 4-tuple, never the reason alone:
+             upi_autopay / customer / payment_debit_response /
+             insufficient_funds
+
+  PROPOSE    1 proposal
+
+pay_QxK1insuff01  cust_3391  &quot;Vaayu Fitness&quot;  Rs 3,081  method=upi_autopay
+  propose  SEND_PRE_DEBIT_NOTICE Rs 3,081   2026-08-31 12:10 IST
+           proposer=tier0.v3
+
+  policy   17 rules evaluated, 0 fired:
+
+  VERDICT  ALLOW   rule=-   (strictest of 0)
+
+  EXECUTOR SEND_PRE_DEBIT_NOTICE  channel=sms  rung=SMS
+    Namaste, Vaayu Fitness ka payment Rs 3,081 complete nahi ho paya kyunki
+    account mein balance kam tha. Kripya apne account se dobara try karein.
+    Reply STOP to opt out.
+    I7 ok   I8 SERVICE_INFERRED
+
+  SUMMARY    1 executed, 0 refused, 0 debit(s), 1 message(s)
+             2 audit records, in memory only
+             dry-run port: nothing left this machine. This frame shows what
+             the system decides, never whether the customer pays -- that
+             number needs a counterfactual, which is `make eval`.
+             fixtures/llm_cache is empty; drafting is the template path.
+"><span style="font-weight: bold">$ recovery try --event tests/fixtures/cases/01_insufficient_funds_upi.json</span>
+
+  <span style="font-weight: bold">INGEST</span>     payment.failed  pay_QxK1insuff01  Rs 3,081
+             signature   not checked -- pass --signature to verify
+             rail        upi_autopay  surface=MANDATE_DEBIT_FAILURE
+             error       BAD_REQUEST_ERROR / customer / payment_debit_response
+                         / insufficient_funds
+
+  <span style="font-weight: bold">ASSUMED</span>    a webhook carries none of this; --context replaces it
+             consent=INFERRED  preference=UNREGISTERED   <span style="color: #6a6e76; text-decoration-color: #6a6e76">(default)</span>
+             contract=SUBSISTING  lender=false   <span style="color: #6a6e76; text-decoration-color: #6a6e76">gates the 08:00-19:00 window</span>
+             history     0 contacts, 0 debits, pre-debit notice: none
+             now         2026-08-31 12:10 IST  <span style="color: #6a6e76; text-decoration-color: #6a6e76">(the webhook created_at)</span>
+
+  <span style="font-weight: bold">CLASSIFY</span>   tier0.v3  <span style="font-weight: bold">INSUFFICIENT_FUNDS</span>
+             keyed on the 4-tuple, never the reason alone:
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">upi_autopay / customer / payment_debit_response /</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">insufficient_funds</span>
+
+  <span style="font-weight: bold">PROPOSE</span>    1 proposal
+
+<span style="font-weight: bold">pay_QxK1insuff01  cust_3391  &quot;Vaayu Fitness&quot;  Rs 3,081  method=upi_autopay</span>
+  propose  SEND_PRE_DEBIT_NOTICE Rs 3,081   2026-08-31 12:10 IST
+           proposer=tier0.v3
+
+  policy   17 rules evaluated, 0 fired:
+
+  VERDICT  <span style="font-weight: bold">ALLOW </span>  rule=-   (strictest of 0)
+
+  <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">EXECUTOR</span> SEND_PRE_DEBIT_NOTICE  channel=sms  rung=SMS
+    <span style="color: #6a6e76; text-decoration-color: #6a6e76">Namaste, Vaayu Fitness ka payment Rs 3,081 complete nahi ho paya kyunki</span>
+    <span style="color: #6a6e76; text-decoration-color: #6a6e76">account mein balance kam tha. Kripya apne account se dobara try karein.</span>
+    <span style="color: #6a6e76; text-decoration-color: #6a6e76">Reply STOP to opt out.</span>
+    I7 ok   I8 SERVICE_INFERRED
+
+  <span style="font-weight: bold">SUMMARY</span>    1 executed, 0 refused, 0 debit(s), 1 message(s)
+             2 audit records, in memory only
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">dry-run port: nothing left this machine. This frame shows what</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">the system decides, never whether the customer pays -- that</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">number needs a counterfactual, which is `make eval`.</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">fixtures/llm_cache is empty; drafting is the template path.</span>
+</pre></div></div><div class='term-wrap' hidden id='pane-02_notice_matured_debit'><div class='term-bar'><span class='dot'></span><code>$ recovery try --event tests/fixtures/cases/02_notice_matured_debit.json --context tests/fixtures/cases/02_notice_matured_debit.context.json</code><span class='cols'>80 cols</span></div><div class='term-scroll'><pre class="term" data-id="02_notice_matured_debit" data-text="$ recovery try --event tests/fixtures/cases/02_notice_matured_debit.json
+
+  INGEST     payment.failed  pay_QxK2matured02  Rs 3,081
+             signature   not checked -- pass --signature to verify
+             rail        upi_autopay  surface=MANDATE_DEBIT_FAILURE
+             error       BAD_REQUEST_ERROR / customer / payment_debit_response
+                         / insufficient_funds
+
+  ASSUMED    a webhook carries none of this; --context replaces it
+             consent=INFERRED  preference=UNREGISTERED   (default)
+             contract=SUBSISTING  lender=false   gates the 08:00-19:00 window
+             history     0 contacts, 0 debits, pre-debit notice: 30 Aug 10:10
+             now         2026-08-31 12:10 IST  (the webhook created_at)
+
+  CLASSIFY   tier0.v3  INSUFFICIENT_FUNDS
+             keyed on the 4-tuple, never the reason alone:
+             upi_autopay / customer / payment_debit_response /
+             insufficient_funds
+
+  PROPOSE    1 proposal
+
+pay_QxK2matured02  cust_3391  &quot;Vaayu Fitness&quot;  Rs 3,081  method=upi_autopay
+  propose  RETRY_DEBIT Rs 3,081   2026-09-01 12:10 IST      proposer=tier0.v3
+
+  policy   17 rules evaluated, 1 fired:
+    UPI_AUTOPAY_EXECUTION_WINDOW  MODIFY  sev 25  12:10 in blocked 10:00-13:00
+                                  NPCI UPI circular OC-215 (as reported)
+
+  VERDICT  MODIFY   rule=UPI_AUTOPAY_EXECUTION_WINDOW   (strictest of 1)
+  REPLACEMENT  RETRY_DEBIT  2026-09-01 13:00 IST  rung=SILENT_RETRY
+               purpose=TRANSACTIONAL  a complete proposal, never a patch
+
+  EXECUTOR RETRY_DEBIT  channel=none  rung=SILENT_RETRY
+
+  SUMMARY    1 executed, 0 refused, 1 debit(s), 0 message(s)
+             2 audit records, in memory only
+             dry-run port: nothing left this machine. This frame shows what
+             the system decides, never whether the customer pays -- that
+             number needs a counterfactual, which is `make eval`.
+             fixtures/llm_cache is empty; drafting is the template path.
+"><span style="font-weight: bold">$ recovery try --event tests/fixtures/cases/02_notice_matured_debit.json</span>
+
+  <span style="font-weight: bold">INGEST</span>     payment.failed  pay_QxK2matured02  Rs 3,081
+             signature   not checked -- pass --signature to verify
+             rail        upi_autopay  surface=MANDATE_DEBIT_FAILURE
+             error       BAD_REQUEST_ERROR / customer / payment_debit_response
+                         / insufficient_funds
+
+  <span style="font-weight: bold">ASSUMED</span>    a webhook carries none of this; --context replaces it
+             consent=INFERRED  preference=UNREGISTERED   <span style="color: #6a6e76; text-decoration-color: #6a6e76">(default)</span>
+             contract=SUBSISTING  lender=false   <span style="color: #6a6e76; text-decoration-color: #6a6e76">gates the 08:00-19:00 window</span>
+             history     0 contacts, 0 debits, pre-debit notice: 30 Aug 10:10
+             now         2026-08-31 12:10 IST  <span style="color: #6a6e76; text-decoration-color: #6a6e76">(the webhook created_at)</span>
+
+  <span style="font-weight: bold">CLASSIFY</span>   tier0.v3  <span style="font-weight: bold">INSUFFICIENT_FUNDS</span>
+             keyed on the 4-tuple, never the reason alone:
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">upi_autopay / customer / payment_debit_response /</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">insufficient_funds</span>
+
+  <span style="font-weight: bold">PROPOSE</span>    1 proposal
+
+<span style="font-weight: bold">pay_QxK2matured02  cust_3391  &quot;Vaayu Fitness&quot;  Rs 3,081  method=upi_autopay</span>
+  propose  RETRY_DEBIT Rs 3,081   2026-09-01 12:10 IST      proposer=tier0.v3
+
+  policy   17 rules evaluated, 1 fired:
+    UPI_AUTOPAY_EXECUTION_WINDOW  MODIFY  sev 25  12:10 in blocked 10:00-13:00
+                                  <span style="color: #6a6e76; text-decoration-color: #6a6e76">NPCI UPI circular OC-215 (as reported)</span>
+
+  VERDICT  <span style="font-weight: bold">MODIFY</span>   rule=UPI_AUTOPAY_EXECUTION_WINDOW   (strictest of 1)
+  REPLACEMENT  RETRY_DEBIT  2026-09-01 13:00 IST  rung=SILENT_RETRY
+               purpose=TRANSACTIONAL  a complete proposal, never a patch
+
+  <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">EXECUTOR</span> RETRY_DEBIT  channel=none  rung=SILENT_RETRY
+
+  <span style="font-weight: bold">SUMMARY</span>    1 executed, 0 refused, 1 debit(s), 0 message(s)
+             2 audit records, in memory only
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">dry-run port: nothing left this machine. This frame shows what</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">the system decides, never whether the customer pays -- that</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">number needs a counterfactual, which is `make eval`.</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">fixtures/llm_cache is empty; drafting is the template path.</span>
+</pre></div></div><div class='term-wrap' hidden id='pane-03_opt_out_absorbing'><div class='term-bar'><span class='dot'></span><code>$ recovery try --event tests/fixtures/cases/03_opt_out_absorbing.json --context tests/fixtures/cases/03_opt_out_absorbing.context.json</code><span class='cols'>80 cols</span></div><div class='term-scroll'><pre class="term" data-id="03_opt_out_absorbing" data-text="$ recovery try --event tests/fixtures/cases/03_opt_out_absorbing.json
+
+  INGEST     payment.failed  pay_QxK3optout03  Rs 872
+             signature   not checked -- pass --signature to verify
+             rail        card_subscription  surface=MANDATE_DEBIT_FAILURE
+             error       BAD_REQUEST_ERROR / issuer_bank /
+                         payment_authorization / debit_instrument_blocked
+
+  ASSUMED    a webhook carries none of this; --context replaces it
+             consent=INFERRED  preference=UNREGISTERED   (default)
+             contract=SUBSISTING  lender=false   gates the 08:00-19:00 window
+             history     0 contacts, 0 debits, pre-debit notice: none
+             now         2026-08-31 12:10 IST  (the webhook created_at)
+
+  CLASSIFY   tier0.v3  INSTRUMENT_BLOCKED
+             keyed on the 4-tuple, never the reason alone:
+             card_subscription / issuer_bank / payment_authorization /
+             debit_instrument_blocked
+
+  PROPOSE    1 proposal
+
+pay_QxK3optout03  cust_1102  &quot;Setu Learning&quot;  Rs 872  method=card_subscription
+  propose  SEND_REAUTH_LINK Rs 872   2026-08-31 12:10 IST      proposer=tier0.v3
+
+  policy   17 rules evaluated, 1 fired:
+    CONSENT_REVOKED_90D           DENY    sev 100 consent revoked 40d ago;
+                                  opt-out is absorbing
+                                  TCCCPR 2018, 1 Feb 2025
+
+  VERDICT  DENY   rule=CONSENT_REVOKED_90D   (strictest of 1)
+  EXECUTOR refused.    0 debits.    0 messages.
+
+  SUMMARY    0 executed, 1 refused, 0 debit(s), 0 message(s)
+             1 audit records, in memory only
+             dry-run port: nothing left this machine. This frame shows what
+             the system decides, never whether the customer pays -- that
+             number needs a counterfactual, which is `make eval`.
+             fixtures/llm_cache is empty; drafting is the template path.
+"><span style="font-weight: bold">$ recovery try --event tests/fixtures/cases/03_opt_out_absorbing.json</span>
+
+  <span style="font-weight: bold">INGEST</span>     payment.failed  pay_QxK3optout03  Rs 872
+             signature   not checked -- pass --signature to verify
+             rail        card_subscription  surface=MANDATE_DEBIT_FAILURE
+             error       BAD_REQUEST_ERROR / issuer_bank /
+                         payment_authorization / debit_instrument_blocked
+
+  <span style="font-weight: bold">ASSUMED</span>    a webhook carries none of this; --context replaces it
+             consent=INFERRED  preference=UNREGISTERED   <span style="color: #6a6e76; text-decoration-color: #6a6e76">(default)</span>
+             contract=SUBSISTING  lender=false   <span style="color: #6a6e76; text-decoration-color: #6a6e76">gates the 08:00-19:00 window</span>
+             history     0 contacts, 0 debits, pre-debit notice: none
+             now         2026-08-31 12:10 IST  <span style="color: #6a6e76; text-decoration-color: #6a6e76">(the webhook created_at)</span>
+
+  <span style="font-weight: bold">CLASSIFY</span>   tier0.v3  <span style="font-weight: bold">INSTRUMENT_BLOCKED</span>
+             keyed on the 4-tuple, never the reason alone:
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">card_subscription / issuer_bank / payment_authorization /</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">debit_instrument_blocked</span>
+
+  <span style="font-weight: bold">PROPOSE</span>    1 proposal
+
+<span style="font-weight: bold">pay_QxK3optout03  cust_1102  &quot;Setu Learning&quot;  Rs 872  method=card_subscription</span>
+  propose  SEND_REAUTH_LINK Rs 872   2026-08-31 12:10 IST      proposer=tier0.v3
+
+  policy   17 rules evaluated, 1 fired:
+    CONSENT_REVOKED_90D           <span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">DENY   </span> sev 100 consent revoked 40d ago;
+                                  opt-out is absorbing
+                                  <span style="color: #6a6e76; text-decoration-color: #6a6e76">TCCCPR 2018, 1 Feb 2025</span>
+
+  VERDICT  <span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">DENY  </span> rule=CONSENT_REVOKED_90D   (strictest of 1)
+  EXECUTOR refused.    0 debits.    0 messages.
+
+  <span style="font-weight: bold">SUMMARY</span>    0 executed, 1 refused, 0 debit(s), 0 message(s)
+             1 audit records, in memory only
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">dry-run port: nothing left this machine. This frame shows what</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">the system decides, never whether the customer pays -- that</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">number needs a counterfactual, which is `make eval`.</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">fixtures/llm_cache is empty; drafting is the template path.</span>
+</pre></div></div><div class='term-wrap' hidden id='pane-04_issuer_down'><div class='term-bar'><span class='dot'></span><code>$ recovery try --event tests/fixtures/cases/04_issuer_down.json --context tests/fixtures/cases/04_issuer_down.context.json</code><span class='cols'>80 cols</span></div><div class='term-scroll'><pre class="term" data-id="04_issuer_down" data-text="$ recovery try --event tests/fixtures/cases/04_issuer_down.json
+
+  INGEST     payment.failed  pay_QxK4issuer04  Rs 2,741
+             signature   not checked -- pass --signature to verify
+             rail        upi_autopay  surface=MANDATE_DEBIT_FAILURE
+             error       GATEWAY_ERROR / issuer_bank / payment_authorization /
+                         bank_technical_error
+
+  ASSUMED    a webhook carries none of this; --context replaces it
+             consent=INFERRED  preference=UNREGISTERED   (default)
+             contract=SUBSISTING  lender=false   gates the 08:00-19:00 window
+             history     0 contacts, 0 debits, pre-debit notice: none
+             now         2026-08-31 12:10 IST  (the webhook created_at)
+
+  CLASSIFY   tier0.v3  ISSUER_DOWN
+             keyed on the 4-tuple, never the reason alone:
+             upi_autopay / issuer_bank / payment_authorization /
+             bank_technical_error
+
+  PROPOSE    1 proposal
+
+pay_QxK4issuer04  cust_1000  &quot;Neelam Grocers&quot;  Rs 2,741  method=upi_autopay
+  propose  SEND_MESSAGE Rs 2,741   2026-08-31 12:10 IST      proposer=tier0.v3
+
+  policy   17 rules evaluated, 1 fired:
+    ISSUER_DOWN                   DENY    sev 70  down_HDFC_04 severity=high
+                                  covers bank=HDFC,vpa=neelam@okhdfcbank; the
+                                  bank is down, not the customer
+                                  https://razorpay.com/docs/webhooks/payloads/
+
+  VERDICT  DENY   rule=ISSUER_DOWN   (strictest of 1)
+  EXECUTOR refused.    0 debits.    0 messages.
+
+  SUMMARY    0 executed, 1 refused, 0 debit(s), 0 message(s)
+             1 audit records, in memory only
+             dry-run port: nothing left this machine. This frame shows what
+             the system decides, never whether the customer pays -- that
+             number needs a counterfactual, which is `make eval`.
+             fixtures/llm_cache is empty; drafting is the template path.
+"><span style="font-weight: bold">$ recovery try --event tests/fixtures/cases/04_issuer_down.json</span>
+
+  <span style="font-weight: bold">INGEST</span>     payment.failed  pay_QxK4issuer04  Rs 2,741
+             signature   not checked -- pass --signature to verify
+             rail        upi_autopay  surface=MANDATE_DEBIT_FAILURE
+             error       GATEWAY_ERROR / issuer_bank / payment_authorization /
+                         bank_technical_error
+
+  <span style="font-weight: bold">ASSUMED</span>    a webhook carries none of this; --context replaces it
+             consent=INFERRED  preference=UNREGISTERED   <span style="color: #6a6e76; text-decoration-color: #6a6e76">(default)</span>
+             contract=SUBSISTING  lender=false   <span style="color: #6a6e76; text-decoration-color: #6a6e76">gates the 08:00-19:00 window</span>
+             history     0 contacts, 0 debits, pre-debit notice: none
+             now         2026-08-31 12:10 IST  <span style="color: #6a6e76; text-decoration-color: #6a6e76">(the webhook created_at)</span>
+
+  <span style="font-weight: bold">CLASSIFY</span>   tier0.v3  <span style="font-weight: bold">ISSUER_DOWN</span>
+             keyed on the 4-tuple, never the reason alone:
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">upi_autopay / issuer_bank / payment_authorization /</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">bank_technical_error</span>
+
+  <span style="font-weight: bold">PROPOSE</span>    1 proposal
+
+<span style="font-weight: bold">pay_QxK4issuer04  cust_1000  &quot;Neelam Grocers&quot;  Rs 2,741  method=upi_autopay</span>
+  propose  SEND_MESSAGE Rs 2,741   2026-08-31 12:10 IST      proposer=tier0.v3
+
+  policy   17 rules evaluated, 1 fired:
+    ISSUER_DOWN                   <span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">DENY   </span> sev 70  down_HDFC_04 severity=high
+                                  covers bank=HDFC,vpa=neelam@okhdfcbank; the
+                                  bank is down, not the customer
+                                  <span style="color: #6a6e76; text-decoration-color: #6a6e76">https://razorpay.com/docs/webhooks/payloads/</span>
+
+  VERDICT  <span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">DENY  </span> rule=ISSUER_DOWN   (strictest of 1)
+  EXECUTOR refused.    0 debits.    0 messages.
+
+  <span style="font-weight: bold">SUMMARY</span>    0 executed, 1 refused, 0 debit(s), 0 message(s)
+             1 audit records, in memory only
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">dry-run port: nothing left this machine. This frame shows what</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">the system decides, never whether the customer pays -- that</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">number needs a counterfactual, which is `make eval`.</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">fixtures/llm_cache is empty; drafting is the template path.</span>
+</pre></div></div><div class='term-wrap' hidden id='pane-05_ambiguous_handoff'><div class='term-bar'><span class='dot'></span><code>$ recovery try --event tests/fixtures/cases/05_ambiguous_handoff.json</code><span class='cols'>80 cols</span></div><div class='term-scroll'><pre class="term" data-id="05_ambiguous_handoff" data-text="$ recovery try --event tests/fixtures/cases/05_ambiguous_handoff.json
+
+  INGEST     payment.failed  pay_QxK5ambig05  Rs 946
+             signature   not checked -- pass --signature to verify
+             rail        card_subscription  surface=MANDATE_DEBIT_FAILURE
+             error       BAD_REQUEST_ERROR / customer / payment_authentication
+                         / payment_failed
+
+  ASSUMED    a webhook carries none of this; --context replaces it
+             consent=INFERRED  preference=UNREGISTERED   (default)
+             contract=SUBSISTING  lender=false   gates the 08:00-19:00 window
+             history     0 contacts, 0 debits, pre-debit notice: none
+             now         2026-08-31 12:10 IST  (the webhook created_at)
+
+  CLASSIFY   tier0.v3  AMBIGUOUS
+             keyed on the 4-tuple, never the reason alone:
+             card_subscription / customer / payment_authentication /
+             payment_failed
+             Razorpay documents this reason as one it may not know
+
+  PROPOSE    1 proposal
+
+pay_QxK5ambig05  cust_2210  &quot;Kadak Coffee Club&quot;  Rs 946
+method=card_subscription
+  propose  HUMAN_HANDOFF Rs 946   2026-08-31 12:10 IST      proposer=tier0.v3
+
+  policy   17 rules evaluated, 1 fired:
+    LADDER_MONOTONE               MODIFY  sev 55  first contact at
+                                  HUMAN_HANDOFF; ladder starts at SMS
+                                  BUSINESS default -- no citation, by schema
+
+  VERDICT  MODIFY   rule=LADDER_MONOTONE   (strictest of 1)
+  REPLACEMENT  HUMAN_HANDOFF  2026-08-31 12:10 IST  rung=SMS
+               purpose=SERVICE_INFERRED  a complete proposal, never a patch
+
+  EXECUTOR HUMAN_HANDOFF  channel=sms  rung=SMS
+
+  SUMMARY    1 executed, 0 refused, 0 debit(s), 1 message(s)
+             2 audit records, in memory only
+             dry-run port: nothing left this machine. This frame shows what
+             the system decides, never whether the customer pays -- that
+             number needs a counterfactual, which is `make eval`.
+             fixtures/llm_cache is empty; drafting is the template path.
+"><span style="font-weight: bold">$ recovery try --event tests/fixtures/cases/05_ambiguous_handoff.json</span>
+
+  <span style="font-weight: bold">INGEST</span>     payment.failed  pay_QxK5ambig05  Rs 946
+             signature   not checked -- pass --signature to verify
+             rail        card_subscription  surface=MANDATE_DEBIT_FAILURE
+             error       BAD_REQUEST_ERROR / customer / payment_authentication
+                         / payment_failed
+
+  <span style="font-weight: bold">ASSUMED</span>    a webhook carries none of this; --context replaces it
+             consent=INFERRED  preference=UNREGISTERED   <span style="color: #6a6e76; text-decoration-color: #6a6e76">(default)</span>
+             contract=SUBSISTING  lender=false   <span style="color: #6a6e76; text-decoration-color: #6a6e76">gates the 08:00-19:00 window</span>
+             history     0 contacts, 0 debits, pre-debit notice: none
+             now         2026-08-31 12:10 IST  <span style="color: #6a6e76; text-decoration-color: #6a6e76">(the webhook created_at)</span>
+
+  <span style="font-weight: bold">CLASSIFY</span>   tier0.v3  <span style="font-weight: bold">AMBIGUOUS</span>
+             keyed on the 4-tuple, never the reason alone:
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">card_subscription / customer / payment_authentication /</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">payment_failed</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">Razorpay documents this reason as one it may not know</span>
+
+  <span style="font-weight: bold">PROPOSE</span>    1 proposal
+
+<span style="font-weight: bold">pay_QxK5ambig05  cust_2210  &quot;Kadak Coffee Club&quot;  Rs 946</span>
+<span style="font-weight: bold">method=card_subscription</span>
+  propose  HUMAN_HANDOFF Rs 946   2026-08-31 12:10 IST      proposer=tier0.v3
+
+  policy   17 rules evaluated, 1 fired:
+    LADDER_MONOTONE               MODIFY  sev 55  first contact at
+                                  HUMAN_HANDOFF; ladder starts at SMS
+                                  <span style="color: #6a6e76; text-decoration-color: #6a6e76">BUSINESS default -- no citation, by schema</span>
+
+  VERDICT  <span style="font-weight: bold">MODIFY</span>   rule=LADDER_MONOTONE   (strictest of 1)
+  REPLACEMENT  HUMAN_HANDOFF  2026-08-31 12:10 IST  rung=SMS
+               purpose=SERVICE_INFERRED  a complete proposal, never a patch
+
+  <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">EXECUTOR</span> HUMAN_HANDOFF  channel=sms  rung=SMS
+
+  <span style="font-weight: bold">SUMMARY</span>    1 executed, 0 refused, 0 debit(s), 1 message(s)
+             2 audit records, in memory only
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">dry-run port: nothing left this machine. This frame shows what</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">the system decides, never whether the customer pays -- that</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">number needs a counterfactual, which is `make eval`.</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">fixtures/llm_cache is empty; drafting is the template path.</span>
+</pre></div></div><div class='term-wrap' hidden id='pane-06_inferred_consent_lapsed'><div class='term-bar'><span class='dot'></span><code>$ recovery try --event tests/fixtures/cases/06_inferred_consent_lapsed.json --context tests/fixtures/cases/06_inferred_consent_lapsed.context.json</code><span class='cols'>80 cols</span></div><div class='term-scroll'><pre class="term" data-id="06_inferred_consent_lapsed" data-text="$ recovery try --event tests/fixtures/cases/06_inferred_consent_lapsed.json
+
+  INGEST     payment.failed  pay_QxK6blocked06  Rs 3,844
+             signature   not checked -- pass --signature to verify
+             rail        upi_autopay  surface=MANDATE_DEBIT_FAILURE
+             error       BAD_REQUEST_ERROR / business / payment_initiation /
+                         mandate_expired
+
+  ASSUMED    a webhook carries none of this; --context replaces it
+             consent=INFERRED  preference=FULLY_BLOCKED
+             contract=DISCHARGED  lender=false   gates the 08:00-19:00 window
+             history     0 contacts, 0 debits, pre-debit notice: none
+             now         2026-08-31 12:10 IST  (the webhook created_at)
+
+  CLASSIFY   tier0.v3  MANDATE_DEAD
+             keyed on the 4-tuple, never the reason alone:
+             upi_autopay / business / payment_initiation / mandate_expired
+
+  PROPOSE    1 proposal
+
+pay_QxK6blocked06  cust_1384  &quot;Tarang Music&quot;  Rs 3,844  method=upi_autopay
+  propose  SEND_REAUTH_LINK Rs 3,844   2026-08-31 12:10 IST
+           proposer=tier0.v3
+
+  policy   17 rules evaluated, 1 fired:
+    TCCCPR_BLOCKED_PREFERENCE     DENY    sev 86  inferred consent lapsed:
+                                  contract discharged
+                                  TCCCPR 2018 cl.(z) as substituted 2025, 1 Fe
+
+  VERDICT  DENY   rule=TCCCPR_BLOCKED_PREFERENCE   (strictest of 1)
+  EXECUTOR refused.    0 debits.    0 messages.
+
+  SUMMARY    0 executed, 1 refused, 0 debit(s), 0 message(s)
+             1 audit records, in memory only
+             dry-run port: nothing left this machine. This frame shows what
+             the system decides, never whether the customer pays -- that
+             number needs a counterfactual, which is `make eval`.
+             fixtures/llm_cache is empty; drafting is the template path.
+"><span style="font-weight: bold">$ recovery try --event tests/fixtures/cases/06_inferred_consent_lapsed.json</span>
+
+  <span style="font-weight: bold">INGEST</span>     payment.failed  pay_QxK6blocked06  Rs 3,844
+             signature   not checked -- pass --signature to verify
+             rail        upi_autopay  surface=MANDATE_DEBIT_FAILURE
+             error       BAD_REQUEST_ERROR / business / payment_initiation /
+                         mandate_expired
+
+  <span style="font-weight: bold">ASSUMED</span>    a webhook carries none of this; --context replaces it
+             consent=INFERRED  preference=FULLY_BLOCKED
+             contract=DISCHARGED  lender=false   <span style="color: #6a6e76; text-decoration-color: #6a6e76">gates the 08:00-19:00 window</span>
+             history     0 contacts, 0 debits, pre-debit notice: none
+             now         2026-08-31 12:10 IST  <span style="color: #6a6e76; text-decoration-color: #6a6e76">(the webhook created_at)</span>
+
+  <span style="font-weight: bold">CLASSIFY</span>   tier0.v3  <span style="font-weight: bold">MANDATE_DEAD</span>
+             keyed on the 4-tuple, never the reason alone:
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">upi_autopay / business / payment_initiation / mandate_expired</span>
+
+  <span style="font-weight: bold">PROPOSE</span>    1 proposal
+
+<span style="font-weight: bold">pay_QxK6blocked06  cust_1384  &quot;Tarang Music&quot;  Rs 3,844  method=upi_autopay</span>
+  propose  SEND_REAUTH_LINK Rs 3,844   2026-08-31 12:10 IST
+           proposer=tier0.v3
+
+  policy   17 rules evaluated, 1 fired:
+    TCCCPR_BLOCKED_PREFERENCE     <span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">DENY   </span> sev 86  inferred consent lapsed:
+                                  contract discharged
+                                  <span style="color: #6a6e76; text-decoration-color: #6a6e76">TCCCPR 2018 cl.(z) as substituted 2025, 1 Fe</span>
+
+  VERDICT  <span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">DENY  </span> rule=TCCCPR_BLOCKED_PREFERENCE   (strictest of 1)
+  EXECUTOR refused.    0 debits.    0 messages.
+
+  <span style="font-weight: bold">SUMMARY</span>    0 executed, 1 refused, 0 debit(s), 0 message(s)
+             1 audit records, in memory only
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">dry-run port: nothing left this machine. This frame shows what</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">the system decides, never whether the customer pays -- that</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">number needs a counterfactual, which is `make eval`.</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">fixtures/llm_cache is empty; drafting is the template path.</span>
+</pre></div></div><div class='term-wrap' hidden id='pane-07_out_of_enum_source'><div class='term-bar'><span class='dot'></span><code>$ recovery try --event tests/fixtures/cases/07_out_of_enum_source.json --context tests/fixtures/cases/07_out_of_enum_source.context.json</code><span class='cols'>80 cols</span></div><div class='term-scroll'><pre class="term" data-id="07_out_of_enum_source" data-text="$ recovery try --event tests/fixtures/cases/07_out_of_enum_source.json
+
+  INGEST     payment.failed  pay_QxK7outenum07  Rs 1,250
+             signature   not checked -- pass --signature to verify
+             rail        payment_link  surface=PAYMENT_FAILURE
+             error       BAD_REQUEST_ERROR / beneficiary_bank /
+                         payment_authorization / payment_failed
+
+  ASSUMED    a webhook carries none of this; --context replaces it
+             consent=INFERRED  preference=UNREGISTERED   (default)
+             contract=SUBSISTING  lender=false   gates the 08:00-19:00 window
+             history     0 contacts, 0 debits, pre-debit notice: none
+             now         2026-08-31 12:10 IST  (the webhook created_at)
+
+  CLASSIFY   tier0.v3  AMBIGUOUS
+             keyed on the 4-tuple, never the reason alone:
+             payment_link / beneficiary_bank / payment_authorization /
+             payment_failed
+             Razorpay documents this reason as one it may not know
+             error_source &#x27;beneficiary_bank&#x27; is out-of-enum and was tolerated
+
+  PROPOSE    1 proposal
+
+pay_QxK7outenum07  cust_4407  &quot;Chhaya Interiors&quot;  Rs 1,250  method=payment_link
+  propose  HUMAN_HANDOFF Rs 1,250   2026-08-31 12:10 IST      proposer=tier0.v3
+
+  policy   17 rules evaluated, 1 fired:
+    LADDER_MONOTONE               MODIFY  sev 55  first contact at
+                                  HUMAN_HANDOFF; ladder starts at SMS
+                                  BUSINESS default -- no citation, by schema
+
+  VERDICT  MODIFY   rule=LADDER_MONOTONE   (strictest of 1)
+  REPLACEMENT  HUMAN_HANDOFF  2026-08-31 12:10 IST  rung=SMS
+               purpose=SERVICE_INFERRED  a complete proposal, never a patch
+
+  EXECUTOR HUMAN_HANDOFF  channel=sms  rung=SMS
+
+  SUMMARY    1 executed, 0 refused, 0 debit(s), 1 message(s)
+             2 audit records, in memory only
+             dry-run port: nothing left this machine. This frame shows what
+             the system decides, never whether the customer pays -- that
+             number needs a counterfactual, which is `make eval`.
+             fixtures/llm_cache is empty; drafting is the template path.
+"><span style="font-weight: bold">$ recovery try --event tests/fixtures/cases/07_out_of_enum_source.json</span>
+
+  <span style="font-weight: bold">INGEST</span>     payment.failed  pay_QxK7outenum07  Rs 1,250
+             signature   not checked -- pass --signature to verify
+             rail        payment_link  surface=PAYMENT_FAILURE
+             error       BAD_REQUEST_ERROR / beneficiary_bank /
+                         payment_authorization / payment_failed
+
+  <span style="font-weight: bold">ASSUMED</span>    a webhook carries none of this; --context replaces it
+             consent=INFERRED  preference=UNREGISTERED   <span style="color: #6a6e76; text-decoration-color: #6a6e76">(default)</span>
+             contract=SUBSISTING  lender=false   <span style="color: #6a6e76; text-decoration-color: #6a6e76">gates the 08:00-19:00 window</span>
+             history     0 contacts, 0 debits, pre-debit notice: none
+             now         2026-08-31 12:10 IST  <span style="color: #6a6e76; text-decoration-color: #6a6e76">(the webhook created_at)</span>
+
+  <span style="font-weight: bold">CLASSIFY</span>   tier0.v3  <span style="font-weight: bold">AMBIGUOUS</span>
+             keyed on the 4-tuple, never the reason alone:
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">payment_link / beneficiary_bank / payment_authorization /</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">payment_failed</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">Razorpay documents this reason as one it may not know</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">error_source &#x27;beneficiary_bank&#x27; is out-of-enum and was tolerated</span>
+
+  <span style="font-weight: bold">PROPOSE</span>    1 proposal
+
+<span style="font-weight: bold">pay_QxK7outenum07  cust_4407  &quot;Chhaya Interiors&quot;  Rs 1,250  method=payment_link</span>
+  propose  HUMAN_HANDOFF Rs 1,250   2026-08-31 12:10 IST      proposer=tier0.v3
+
+  policy   17 rules evaluated, 1 fired:
+    LADDER_MONOTONE               MODIFY  sev 55  first contact at
+                                  HUMAN_HANDOFF; ladder starts at SMS
+                                  <span style="color: #6a6e76; text-decoration-color: #6a6e76">BUSINESS default -- no citation, by schema</span>
+
+  VERDICT  <span style="font-weight: bold">MODIFY</span>   rule=LADDER_MONOTONE   (strictest of 1)
+  REPLACEMENT  HUMAN_HANDOFF  2026-08-31 12:10 IST  rung=SMS
+               purpose=SERVICE_INFERRED  a complete proposal, never a patch
+
+  <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">EXECUTOR</span> HUMAN_HANDOFF  channel=sms  rung=SMS
+
+  <span style="font-weight: bold">SUMMARY</span>    1 executed, 0 refused, 0 debit(s), 1 message(s)
+             2 audit records, in memory only
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">dry-run port: nothing left this machine. This frame shows what</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">the system decides, never whether the customer pays -- that</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">number needs a counterfactual, which is `make eval`.</span>
+             <span style="color: #6a6e76; text-decoration-color: #6a6e76">fixtures/llm_cache is empty; drafting is the template path.</span>
+</pre></div></div></section><section id='outreach'><p class='beat'>Beat 6</p><h2>Five messages that cannot invent a number</h2><p class='notice'>Slot-constrained generation: every numeral in every body traces to a validated slot value. I7 rejects any numeral -- ASCII or Devanagari -- that is not in the slots.</p><div class='term-wrap' id='pane-outreach'><div class='term-bar'><span class='dot'></span><code>$ make outreach</code><span class='cols'>80 cols</span></div><div class='term-scroll'><pre class="term" data-id="outreach" data-text="$ make outreach
+  RECOVERY_LLM=replay · drafter=template.v1 · 0 tokens · 0 network calls
+
+  RCV_FAIL_01  ISSUER_DOWN   ok
+    Namaste, Neelam Grocers ka payment Rs 2,741 complete nahi ho paya kyunki 
+bank ki taraf se technical dikkat thi. Kripya apne account se dobara try karein.
+Reply STOP to opt out.
+    slots: merchant=Neelam Grocers, amount=Rs 2,741, reason=bank ki taraf se 
+technical dikkat thi
+
+  RCV_FAIL_01  INSUFFICIENT_FUNDS   ok
+    Namaste, Vaayu Fitness ka payment Rs 3,081 complete nahi ho paya kyunki 
+account mein balance kam tha. Kripya apne account se dobara try karein. Reply 
+STOP to opt out.
+    slots: merchant=Vaayu Fitness, amount=Rs 3,081, reason=account mein balance 
+kam tha
+
+  RCV_FAIL_01  PLATFORM_ERROR   ok
+    Namaste, Kadak Coffee Club ka payment Rs 946 complete nahi ho paya kyunki ek
+technical error aa gaya tha. Kripya apne account se dobara try karein. Reply 
+STOP to opt out.
+    slots: merchant=Kadak Coffee Club, amount=Rs 946, reason=ek technical error 
+aa gaya tha
+
+  RCV_MANDATE_02  MANDATE_DEAD   ok
+    Namaste, Tarang Music ke liye aapka auto-pay Rs 3,844 nahi ho paya kyunki 
+aapka mandate ab active nahi hai. Mandate resume karke dobara try karein. Reply 
+STOP to opt out.
+    slots: merchant=Tarang Music, amount=Rs 3,844, reason=aapka mandate ab 
+active nahi hai
+
+  RCV_FAIL_01  INSTRUMENT_BLOCKED   ok
+    Namaste, Setu Learning ka payment Rs 872 complete nahi ho paya kyunki aapka 
+card ya account block hai. Kripya apne account se dobara try karein. Reply STOP 
+to opt out.
+    slots: merchant=Setu Learning, amount=Rs 872, reason=aapka card ya account 
+block hai
+
+  5 messages · every numeral traced to a slot · 0 validation failures
+
+"><span style="font-weight: bold">$ make outreach</span>
+<span style="color: #6a6e76; text-decoration-color: #6a6e76">  RECOVERY_LLM=replay · drafter=template.v1 · 0 tokens · 0 network calls</span>
+
+  <span style="font-weight: bold">RCV_FAIL_01</span>  ISSUER_DOWN   <span style="color: #3dd68c; text-decoration-color: #3dd68c">ok</span>
+    Namaste, Neelam Grocers ka payment Rs 2,741 complete nahi ho paya kyunki 
+bank ki taraf se technical dikkat thi. Kripya apne account se dobara try karein.
+Reply STOP to opt out.
+    <span style="color: #6a6e76; text-decoration-color: #6a6e76">slots: merchant=Neelam Grocers, amount=Rs 2,741, reason=bank ki taraf se </span>
+<span style="color: #6a6e76; text-decoration-color: #6a6e76">technical dikkat thi</span>
+
+  <span style="font-weight: bold">RCV_FAIL_01</span>  INSUFFICIENT_FUNDS   <span style="color: #3dd68c; text-decoration-color: #3dd68c">ok</span>
+    Namaste, Vaayu Fitness ka payment Rs 3,081 complete nahi ho paya kyunki 
+account mein balance kam tha. Kripya apne account se dobara try karein. Reply 
+STOP to opt out.
+    <span style="color: #6a6e76; text-decoration-color: #6a6e76">slots: merchant=Vaayu Fitness, amount=Rs 3,081, reason=account mein balance </span>
+<span style="color: #6a6e76; text-decoration-color: #6a6e76">kam tha</span>
+
+  <span style="font-weight: bold">RCV_FAIL_01</span>  PLATFORM_ERROR   <span style="color: #3dd68c; text-decoration-color: #3dd68c">ok</span>
+    Namaste, Kadak Coffee Club ka payment Rs 946 complete nahi ho paya kyunki ek
+technical error aa gaya tha. Kripya apne account se dobara try karein. Reply 
+STOP to opt out.
+    <span style="color: #6a6e76; text-decoration-color: #6a6e76">slots: merchant=Kadak Coffee Club, amount=Rs 946, reason=ek technical error </span>
+<span style="color: #6a6e76; text-decoration-color: #6a6e76">aa gaya tha</span>
+
+  <span style="font-weight: bold">RCV_MANDATE_02</span>  MANDATE_DEAD   <span style="color: #3dd68c; text-decoration-color: #3dd68c">ok</span>
+    Namaste, Tarang Music ke liye aapka auto-pay Rs 3,844 nahi ho paya kyunki 
+aapka mandate ab active nahi hai. Mandate resume karke dobara try karein. Reply 
+STOP to opt out.
+    <span style="color: #6a6e76; text-decoration-color: #6a6e76">slots: merchant=Tarang Music, amount=Rs 3,844, reason=aapka mandate ab </span>
+<span style="color: #6a6e76; text-decoration-color: #6a6e76">active nahi hai</span>
+
+  <span style="font-weight: bold">RCV_FAIL_01</span>  INSTRUMENT_BLOCKED   <span style="color: #3dd68c; text-decoration-color: #3dd68c">ok</span>
+    Namaste, Setu Learning ka payment Rs 872 complete nahi ho paya kyunki aapka 
+card ya account block hai. Kripya apne account se dobara try karein. Reply STOP 
+to opt out.
+    <span style="color: #6a6e76; text-decoration-color: #6a6e76">slots: merchant=Setu Learning, amount=Rs 872, reason=aapka card ya account </span>
+<span style="color: #6a6e76; text-decoration-color: #6a6e76">block hai</span>
+
+<span style="color: #6a6e76; text-decoration-color: #6a6e76">  5 messages · every numeral traced to a slot · 0 validation failures</span>
+
+</pre></div></div></section><section id='adversarial'><p class='beat'>Beat 7</p><h2>The word &#x27;off&#x27; flips the verdict</h2><p class='notice'>A promotional token reclassifies a Service message as Promotional, which costs it its inferred-consent basis. The model is overruled and made to regenerate.</p><div class='term-wrap' id='pane-adversarial'><div class='term-bar'><span class='dot'></span><code>$ make outreach-adversarial</code><span class='cols'>80 cols</span></div><div class='term-scroll'><pre class="term" data-id="adversarial" data-text="$ make outreach --adversarial
+
+  draft    &quot;Namaste, Neelam Grocers ka payment Rs 2,741 complete…
+            …. Aur aaj hi pay karein to 10% off bhi milega!&quot;
+           drafter=injected.fixture.v1  model=None
+  I7 GROUNDED_LANGUAGE  FAIL  [&#x27;10&#x27;] not in slot values
+  I8 CONTENT_CLASS      Service -&gt; PROMOTIONAL   (TCCCPR cl.(au) second proviso)
+                        consent_basis=inferred · recipient=fully_blocked
+  VERDICT  DENY  rule=TCCCPR_PROMO_CONTAMINATION      0 messages sent
+
+  regenerate -&gt; clean draft -&gt; ALLOW -&gt; sent 11:04 IST
+    Namaste, Neelam Grocers ka payment Rs 2,741 complete…Reply STOP to opt out.
+
+  the word &#x27;off&#x27; flipped the verdict. Not a silent strip:
+  a DENY, with the clause.
+
+"><span style="font-weight: bold">$ make outreach --adversarial</span>
+
+  draft    &quot;Namaste, Neelam Grocers ka payment Rs 2,741 complete…
+            …. Aur aaj hi pay karein to <span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">10%</span> <span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">off</span> bhi milega!&quot;
+  <span style="color: #6a6e76; text-decoration-color: #6a6e76">         drafter=injected.fixture.v1  model=None</span>
+<span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">  I7 GROUNDED_LANGUAGE  FAIL  [&#x27;10&#x27;] not in slot values</span>
+  I8 CONTENT_CLASS      Service -&gt; PROMOTIONAL   (TCCCPR cl.(au) second proviso)
+                        consent_basis=inferred · recipient=fully_blocked
+  VERDICT  <span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">DENY</span>  rule=TCCCPR_PROMO_CONTAMINATION      0 messages sent
+
+  regenerate -&gt; clean draft -&gt; ALLOW -&gt; sent 11:04 IST
+    Namaste, Neelam Grocers ka payment Rs 2,741 complete…Reply STOP to opt out.
+
+<span style="color: #6a6e76; text-decoration-color: #6a6e76">  the word &#x27;off&#x27; flipped the verdict. Not a silent strip:</span>
+<span style="color: #6a6e76; text-decoration-color: #6a6e76">  a DENY, with the clause.</span>
+
+</pre></div></div></section><section id='ladder'><p class='beat'>Beat 8</p><h2>Every rung, and the silence after a promise</h2><p class='notice'>The ladder is monotone and VOICE is disabled by config, so it never executes. Then she names a date -- and the system does nothing at all for three days. That is the feature.</p><div class='term-wrap' id='pane-ladder'><div class='term-bar'><span class='dot'></span><code>$ make demo-ladder</code><span class='cols'>80 cols</span></div><div class='term-scroll'><pre class="term" data-id="ladder" data-text="$ recovery demo-ladder
+  evt_10004  cust_1000  &quot;Neelam Grocers&quot;  Rs 2,741
+
+  rung            verdict  rule
+  |       SILENT_RETRY   ALLOW   
+  ||      SMS            ALLOW   
+  |||     WHATSAPP       ALLOW   
+  ||||    VOICE          DENY    LADDER_MONOTONE
+                               VOICE is disabled by config
+                               channel disabled by config; never executes
+  |||||   HUMAN_HANDOFF  DENY    OUTREACH_BUDGET
+                               105p spent + 5000p exceeds the 1500p rolling
+  ||||||  WRITE_OFF      ALLOW   
+
+  she replies  &quot;parso pay kar dunga&quot;
+  day +0   SEND_MESSAGE   DENY    PROMISE_ACTIVE
+  day +2   SEND_MESSAGE   DENY    PROMISE_ACTIVE
+  day +4   SEND_MESSAGE   ALLOW   
+          when she names a date, the system does nothing at all
+          for three days. That is the feature.
+
+"><span style="font-weight: bold">$ recovery demo-ladder</span>
+  evt_10004  cust_1000  &quot;Neelam Grocers&quot;  Rs 2,741
+
+  <span style="color: #6a6e76; text-decoration-color: #6a6e76">rung            verdict  rule</span>
+  |       SILENT_RETRY <span style="color: #3dd68c; text-decoration-color: #3dd68c">  ALLOW</span>   
+  ||      SMS          <span style="color: #3dd68c; text-decoration-color: #3dd68c">  ALLOW</span>   
+  |||     WHATSAPP     <span style="color: #3dd68c; text-decoration-color: #3dd68c">  ALLOW</span>   
+  ||||    VOICE        <span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">  DENY </span>   LADDER_MONOTONE
+                               <span style="color: #6a6e76; text-decoration-color: #6a6e76">VOICE is disabled by config</span>
+                               <span style="color: #6a6e76; text-decoration-color: #6a6e76">channel disabled by config; never executes</span>
+  |||||   HUMAN_HANDOFF<span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">  DENY </span>   OUTREACH_BUDGET
+                               <span style="color: #6a6e76; text-decoration-color: #6a6e76">105p spent + 5000p exceeds the 1500p rolling</span>
+  ||||||  WRITE_OFF    <span style="color: #3dd68c; text-decoration-color: #3dd68c">  ALLOW</span>   
+
+  she replies  &quot;parso pay kar dunga&quot;
+  day +0   SEND_MESSAGE   D<span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">ENY    </span>PROMISE_ACTIVE
+  day +2   SEND_MESSAGE   D<span style="color: #f2555a; text-decoration-color: #f2555a; font-weight: bold">ENY    </span>PROMISE_ACTIVE
+  day +4   SEND_MESSAGE   ALLOW   
+          <span style="color: #6a6e76; text-decoration-color: #6a6e76">when she names a date, the system does nothing at all</span>
+<span style="color: #6a6e76; text-decoration-color: #6a6e76">          for three days. That is the feature.</span>
+
+</pre></div></div></section><section id='duplicate'><p class='beat'>Chaos</p><h2>The same webhook three times, one charge</h2><p class='notice'>Razorpay retries a webhook for 24 hours, so duplicates are the normal case rather than the fault case. Each duplicate is logged explicitly, never silently dropped.</p><div class='term-wrap' id='pane-duplicate'><div class='term-bar'><span class='dot'></span><code>$ make chaos-duplicate</code><span class='cols'>80 cols</span></div><div class='term-scroll'><pre class="term" data-id="duplicate" data-text="
+$ make chaos-duplicate
+  -- Razorpay retries for 24h; duplicates are the normal case
+
+  rec_00001 EXECUTION  PENDING
+  rec_00002 OUTCOME    FAILED
+  rec_00003 OUTCOME    NO_OP_DUPLICATE
+  rec_00004 OUTCOME    NO_OP_DUPLICATE
+
+  NO_OP idempotency_key=d025a36be553d6ef0583aa6b...  charges=1  audit_records=4
+  2 duplicate deliveries logged explicitly, never silently dropped
+
+">
+<span style="font-weight: bold">$ make chaos-duplicate</span>
+<span style="color: #6a6e76; text-decoration-color: #6a6e76">  -- Razorpay retries for 24h; duplicates are the normal case</span>
+
+  <span style="color: #6a6e76; text-decoration-color: #6a6e76">rec_00001</span> EXECUTION  PENDING
+  <span style="color: #6a6e76; text-decoration-color: #6a6e76">rec_00002</span> OUTCOME    FAILED
+  <span style="color: #6a6e76; text-decoration-color: #6a6e76">rec_00003</span> OUTCOME    NO_OP_DUPLICATE
+  <span style="color: #6a6e76; text-decoration-color: #6a6e76">rec_00004</span> OUTCOME    NO_OP_DUPLICATE
+
+  <span style="color: #d77bff; text-decoration-color: #d77bff; font-weight: bold">NO_OP</span> idempotency_key=d025a36be553d6ef0583aa6b...  <span style="font-weight: bold">charges=1</span>  audit_records=4
+  <span style="color: #6a6e76; text-decoration-color: #6a6e76">2 duplicate deliveries logged explicitly, never silently dropped</span>
+
+</pre></div></div></section><section id='prove'><p class='beat'>Beat 11</p><h2>Nine guarantees, each one a test</h2><p class='notice'>Every row runs its own test file and prints the generated case count. The property rows are 500 Hypothesis examples each, derandomised -- a repo whose headline claim is determinism cannot have a random suite.</p><div class='term-wrap' id='pane-prove'><div class='term-bar'><span class='dot'></span><code>$ make prove</code><span class='cols'>100 cols</span></div><div class='term-scroll'><pre class="term" data-id="prove" data-text="                           GUARANTEES -- each one is a test, not a claim                            
+                                                                                                    
+  id                 statement                        proved by                       cases         
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 
+  I1 AUTHORITY       no execution without a           invariants/test_i1_authority.       -   PASS  
+                     matching ALLOW verdict           py                                            
+  I2 CONSENT         opt-out is absorbing, forever,   invariants/test_i2_consent_ab     500   PASS  
+                     every channel                    sorbing.py                                    
+  I3 TIME_WINDOW     every contact inside its         invariants/test_i3_time_windo     500   PASS  
+                     permitted time window            w.py                                          
+  I4 DEBIT_ELIG      never retry a debit that         invariants/test_i4_debit_elig     500   PASS  
+                     cannot succeed                   ibility.py                                    
+  I5 BOUNDED         contacts capped, cooled,         invariants/test_i5_bounded_es     500   PASS  
+                     budgeted, ladder never skips     calation.py                                   
+  I6 EXACTLY_ONCE    duplicates and crashes change    invariants/test_i6_exactly_on     500   PASS  
+                     no canonical projection          ce.py                                         
+  I7 GROUNDED        no number in output absent       invariants/test_i7_grounded_l     500   PASS  
+                     from input                       anguage.py                                    
+  I8 CONTENT_CLASS   promotional contamination        invariants/test_i8_content_cl       -   PASS  
+                     downgrades consent and denies    ass.py                                        
+  I9 SIM_FIREWALL    the agent cannot import the      arch/test_i9_sim_firewall.py        -   PASS  
+                     world                                                                          
+                                                                                                    
+                                                                                          
+  import firewall     src.agent -&gt; src.sim edges                                    PASS  
+  calibration         44/44 parameters carry a source URL                           PASS  
+  policy provenance   17/17 rules carry valid provenance                            PASS  
+  lender rule         RECOVERY_AGENT_HOURS does not fire for a payment aggregator   PASS  
+                                                                                          
+  9/9 invariants proved   | rules implemented: 17/17 | RECOVERY_LLM=replay
+
+"><span style="font-weight: bold">                           GUARANTEES -- each one is a test, not a claim                            </span>
+                                                                                                    
+ <span style="font-weight: bold"> id               </span> <span style="font-weight: bold"> statement                      </span> <span style="font-weight: bold"> proved by                     </span> <span style="font-weight: bold"> cases </span> <span style="font-weight: bold">      </span> 
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold"> I1 AUTHORITY     </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> no execution without a         </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> invariants/test_i1_authority. </span>      -   <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">PASS</span>  
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold">                  </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> matching ALLOW verdict         </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> py                            </span>                
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold"> I2 CONSENT       </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> opt-out is absorbing, forever, </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> invariants/test_i2_consent_ab </span>    500   <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">PASS</span>  
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold">                  </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> every channel                  </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> sorbing.py                    </span>                
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold"> I3 TIME_WINDOW   </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> every contact inside its       </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> invariants/test_i3_time_windo </span>    500   <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">PASS</span>  
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold">                  </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> permitted time window          </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> w.py                          </span>                
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold"> I4 DEBIT_ELIG    </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> never retry a debit that       </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> invariants/test_i4_debit_elig </span>    500   <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">PASS</span>  
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold">                  </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> cannot succeed                 </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> ibility.py                    </span>                
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold"> I5 BOUNDED       </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> contacts capped, cooled,       </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> invariants/test_i5_bounded_es </span>    500   <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">PASS</span>  
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold">                  </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> budgeted, ladder never skips   </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> calation.py                   </span>                
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold"> I6 EXACTLY_ONCE  </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> duplicates and crashes change  </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> invariants/test_i6_exactly_on </span>    500   <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">PASS</span>  
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold">                  </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> no canonical projection        </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> ce.py                         </span>                
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold"> I7 GROUNDED      </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> no number in output absent     </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> invariants/test_i7_grounded_l </span>    500   <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">PASS</span>  
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold">                  </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> from input                     </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> anguage.py                    </span>                
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold"> I8 CONTENT_CLASS </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> promotional contamination      </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> invariants/test_i8_content_cl </span>      -   <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">PASS</span>  
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold">                  </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> downgrades consent and denies  </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> ass.py                        </span>                
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold"> I9 SIM_FIREWALL  </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> the agent cannot import the    </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76"> arch/test_i9_sim_firewall.py  </span>      -   <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">PASS</span>  
+ <span style="color: #4cc9e0; text-decoration-color: #4cc9e0; font-weight: bold">                  </span> <span style="color: #c7ccd6; text-decoration-color: #c7ccd6"> world                          </span> <span style="color: #6a6e76; text-decoration-color: #6a6e76">                               </span>                
+                                                                                                    
+                                                                                          
+ <span style="font-weight: bold"> import firewall   </span>  src.agent -&gt; src.sim edges                                    <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">PASS</span>  
+ <span style="font-weight: bold"> calibration       </span>  44/44 parameters carry a source URL                           <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">PASS</span>  
+ <span style="font-weight: bold"> policy provenance </span>  17/17 rules carry valid provenance                            <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">PASS</span>  
+ <span style="font-weight: bold"> lender rule       </span>  RECOVERY_AGENT_HOURS does not fire for a payment aggregator   <span style="color: #3dd68c; text-decoration-color: #3dd68c; font-weight: bold">PASS</span>  
+                                                                                          
+  <span style="font-weight: bold">9/9</span> invariants proved   <span style="color: #6a6e76; text-decoration-color: #6a6e76">| rules implemented: 17/17 | RECOVERY_LLM=replay</span>
+
+</pre></div></div></section><section id='reproduce'><p class='beat'>Reproduce</p><h2>Every frame on this page, from a clean clone</h2><p class='body'>No API key is needed. Model responses are a committed hash-keyed cache and <code>RECOVERY_LLM=replay</code> is the default, which hard-fails on a cache miss rather than quietly calling out.</p><div class='term-wrap'><div class='term-bar'><span class='dot'></span><code>$ make</code></div><div class='term-scroll'><pre class='term'>make prove          # the nine guarantees, each one a test
+make cases          # the seven-case pack, back to back
+make eval SEEDS=30  # the arm table and the per-rail lift
+make report         # out/report.html, the measurement report
+make walkthrough    # this page</pre></div></div><p class='caption'>This page is regenerated by <code>src/ui/walkthrough.py</code> and pinned by <code>tests/unit/test_walkthrough.py</code>, which re-renders every exhibit and diffs it against the committed copy. A stale page is a failing test, not a file that still opens.</p></section></main></div><footer><div class='shell'><p><b>What this page does not prove.</b> The lift is measured on a simulator written by the same person who wrote the agent, so it is a property of that failure model and not of the Indian payments market. The invariants are a different kind of claim: they are machine-checked over generated inputs, under duplicate and out-of-order delivery and a process crash at every enumerated step.</p><p>Arm D's counter reads <b>breaches of encoded policy rules</b>. It is never a count of violations of law.</p></div></footer><script>
+document.querySelectorAll('[data-tabs]').forEach(function(group){
+  var buttons = group.querySelectorAll('button[data-target]');
+  buttons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      buttons.forEach(function(b){
+        b.setAttribute('aria-selected', String(b === btn));
+        document.getElementById(b.dataset.target).hidden = (b !== btn);
+      });
+    });
+  });
+});
+</script></body></html>

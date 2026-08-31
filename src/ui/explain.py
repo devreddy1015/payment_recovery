@@ -10,6 +10,7 @@ DENY is the only red on screen.
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Mapping
@@ -45,6 +46,31 @@ from src.core.types import (
 )
 
 WIDTH = 80
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def short_path(path: Path) -> str:
+    """The repo-relative form of a path that is about to be echoed into a frame.
+
+    Two reasons, and the second is the one that bites. An absolute path blows the 80
+    columns open and prints the operator's home directory on camera. And relativising
+    against the *working directory* would make the frame's text depend on the shell
+    that produced it -- so `make explain` from the root, the same call from a test,
+    and the same call from the page generator would render three different lines, and
+    a frame whose text depends on the operator's shell is not a frame a test can pin.
+    """
+    p = Path(path)
+    try:
+        return str(p.resolve().relative_to(ROOT))
+    except ValueError:                                      # outside the checkout
+        pass
+    try:
+        rel = os.path.relpath(p, Path.cwd())
+    except ValueError:                                      # different drive
+        return p.name
+    return rel if len(rel) <= len(str(p)) else str(p)
 
 
 def short_citation(fired) -> str:
@@ -216,12 +242,16 @@ def render(verdict: PolicyVerdict, proposal: ActionProposal, event: FailureEvent
     render_policy(verdict, proposal, console)
 
 
-def explain(path: Path) -> int:
+def explain(path: Path, console: Console | None = None) -> int:
+    # Injectable so `make walkthrough` can capture this frame at a known width
+    # with rich's colour intact, and so a test can diff it against the committed
+    # page. A renderer that owns its own console can only be checked by eye.
     proposal, event, customer, history, now = load_case(path)
     verdict = decide_to_fixed_point(proposal, event, customer, history, now,
                                     specs=active_rules())
-    console = Console(width=WIDTH, highlight=False)
-    console.print(Text(f"$ recovery explain --proposal {path}", style="bold"))
+    console = console or Console(width=WIDTH, highlight=False)
+    console.print(Text(f"$ recovery explain --proposal {short_path(path)}",
+                       style="bold"))
     console.print("")
     render(verdict, proposal, event, console)
     return 0

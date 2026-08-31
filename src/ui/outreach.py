@@ -147,8 +147,8 @@ def render_adversarial(console: Console) -> int:
     if verdict.decision is not Decision.DENY or not ok.permits_action:
         console.print("[bold red]  the contamination beat did not behave as specified[/]")
         return 1
-    console.print(f"[dim]  the word 'off' flipped the verdict. Not a silent strip: "
-                  f"a DENY, with the clause.[/]\n")
+    console.print(f"[dim]  the word 'off' flipped the verdict. Not a silent strip:\n"
+                  f"  a DENY, with the clause.[/]\n")
     return 0
 
 

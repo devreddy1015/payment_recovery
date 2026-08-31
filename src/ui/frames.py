@@ -69,10 +69,13 @@ def render_cold_open(d: Mapping[str, Any], console: Console | None = None) -> li
     return L
 
 
-def print_cold_open(fixture: Path) -> int:
+def print_cold_open(fixture: Path, console: Console | None = None) -> int:
+    # Injectable so `make walkthrough` can capture this frame at a known width
+    # with rich's colour intact, and so a test can diff it against the committed
+    # page. A renderer that owns its own console can only be checked by eye.
     d = json.loads(fixture.read_text(encoding="utf-8"))
     lines = render_cold_open(d)
-    console = Console(width=WIDTH, highlight=False)
+    console = console or Console(width=WIDTH, highlight=False)
 
     console.print(Text("$ RECOVERY_LLM=replay python -m recovery replay "
                        f'{d["event_id"]} --explain', style="bold"))

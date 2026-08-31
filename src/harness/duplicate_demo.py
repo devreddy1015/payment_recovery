@@ -56,7 +56,10 @@ class CountingPort:
         return ActionResult(delivered=True, detail="charged")
 
 
-def main() -> int:
+def main(console: Console | None = None) -> int:
+    # Injectable so `make walkthrough` can capture this frame at a known width
+    # with rich's colour intact, and so a test can diff it against the committed
+    # page. A renderer that owns its own console can only be checked by eye.
     spec = world_for(7)
     case = next(c for c in spec.cases if c.event.method is PaymentMethod.UPI_AUTOPAY)
     event = case.event
@@ -87,9 +90,9 @@ def main() -> int:
               if r.record_type is RecordType.OUTCOME
               and r.payload["outcome"] == Outcome.NO_OP_DUPLICATE.value]
 
-    console = Console(highlight=False)
-    console.print("\n[bold]$ make chaos-duplicate[/]  "
-                  "[dim]-- Razorpay retries for 24h; duplicates are the normal case[/]\n")
+    console = console or Console(highlight=False)
+    console.print("\n[bold]$ make chaos-duplicate[/]\n"
+                  "[dim]  -- Razorpay retries for 24h; duplicates are the normal case[/]\n")
     for r in sink.records():
         console.print(f"  [dim]{r.record_id}[/] {r.record_type.value:<10s} "
                       f"{r.payload.get('outcome', r.payload.get('action_type', ''))}")

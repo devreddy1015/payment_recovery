@@ -403,3 +403,82 @@ test about keyword arguments.
 spelling. That would have traded a blanket guarantee for a conditional one, in exchange for
 saving one line — and the next person to write `fromtimestamp` would not have been passing a tz.
 The rule is worth more than the line.
+
+## 2026-08-31 — `make check-glyphs` prints a fix that cannot work, and I had believed it
+
+**Where:** `src/ui/glyphs.py`, and its `SUGGESTED` line
+**What I expected:** the gate is red because `noto-fonts-extra` and `ttf-indic-otf` are not
+installed. Install them, gate goes green, record the Hinglish beats.
+**What happened:** `fc-list :charset=0915` already returns **Noto Sans Devanagari** and about a
+hundred other faces. The package is installed. `fc-list :charset=0915:spacing=100` returns
+**nothing**, and would still return nothing after running the suggested command.
+**Why:** there is no Devanagari *monospace* font to install. Devanagari forms conjuncts, so a
+fixed advance width is not really a thing the script supports, and neither Noto nor the Indic
+packages ship a `spacing=100` Devanagari face. The check is correct that the grid would break;
+its remedy is fiction. I wrote `VERIFIED ON THIS MACHINE (2026-08-30)` in the docstring, and
+what I verified was the *symptom*, never the *cure* — I never ran the command I told myself to run.
+**Second thing found while checking the first:** I scanned the actual output of `make demo-frame`,
+`make outreach`, `make outreach-adversarial`, `make demo-ladder` and `make cases` for codepoints in
+U+0900–U+097F. **Zero hits.** No frame the demo records prints a single Devanagari character. The
+only Devanagari in the repo is `RCV_FAIL_01_DEV` (marked SECONDARY, already self-described as
+"gated behind check-glyphs") and `cold_open.json`'s `customer_name_deva`, which the cold-open
+frame does not render. So the gate is wired into `make demo` and blocks the recording over a
+script the recording never shows.
+**Fix:** none yet, deliberately. Narrowing the probe to the codepoints the frames actually emit
+is the right fix and it is a measurement rather than a guess, but it changes what `make demo`
+will let me record, and that is a call to make with the video in front of me, not at the end of
+a session. **Status: OPEN**, and now open for a documented reason instead of a wrong one.
+**What it cost:** 20 minutes, and roughly a day of believing a `pacman` command would unblock
+the recording.
+**What it changed about how I build:** a check that prints a remedy owes the same evidence as a
+check that prints a verdict. I tested the failure and shipped the fix untested, in a file whose
+entire job is to fail before the recording rather than during it.
+
+## 2026-08-31 — seven of the nine modules no test imports were the demo renderers
+
+**Where:** the whole of `src/ui/`, found by running the suite in-process and diffing
+`sys.modules` against `src/**/*.py`
+**What I expected:** 407 test functions and 5,000 generated Hypothesis cases, so coverage
+gaps would be in odd corners.
+**What happened:** 46 of 55 modules load during a run. Of the nine that never load, **seven
+render a frame in `docs/DEMO.md`** — `scoreboard` (the arm table), `prove` (the guarantee
+table), `tail`, `outreach`, `ladder`, `frames` (the module that asserts the 80-column
+geometry) and `glyphs`. Only `try` and `explain` were pinned.
+**Why:** `CLAUDE.md`'s end-of-session rule 3 — *"confirm the CLI still prints the frames
+DEMO.md specifies"* — is the one discipline item enforced by me looking at it, and it guards
+the deliverable. Every session I looked, every session it was fine, and "I looked and it was
+fine" leaves nothing behind. This is the same shape as the `make report` break: a thing that
+works when observed, with no mechanism that would notice it stopping.
+**Fix:** `src/ui/walkthrough.py` captures every frame from the real renderer and
+`tests/unit/test_walkthrough.py` diffs the committed page against a fresh render. Untested
+modules went 9 → 5. The first width check it ran found four defects, below.
+**What it cost:** 15 minutes to measure, and it had been true since Session 0.
+**What it changed about how I build:** I had been counting tests. The count was never the
+problem — 68 of them are on one file of rule boundaries. What mattered was *which* modules
+had none, and I had never once asked that question, because the number looked healthy.
+
+## 2026-08-31 — the `explain` frame printed my home directory, and its text depended on my shell
+
+**Where:** `src/ui/explain.py:219`, found by `test_every_authored_exhibit_fits_unwrapped`
+**What I expected:** `$ recovery explain --proposal tests/fixtures/aggressive_retry.json`.
+**What happened:** 101 columns of
+`$ recovery explain --proposal /home/dev/Desktop/razopay_hackthon/tests/fixtures/aggressive_retry.json`.
+**Why:** `explain()` echoes whatever `Path` it is handed. `make explain` passes a relative
+path, so from the Makefile it looked right and had looked right for six sessions. Anything
+that passes an absolute path — a test, a shell completion, the page generator — gets the
+operator's home directory in the frame. `try_event` had solved this in Session 9 with a
+private `_short()`, and `explain` never got it, even though `try_event` imports from `explain`.
+**Second bug found while fixing the first:** `_short()` relativised against **`Path.cwd()`**.
+That fixes the width and still leaves the frame's text a function of the shell that produced
+it — `make explain` from the root, the same call from `pytest`, and the same call from the
+generator would render three different lines. A frame like that cannot be pinned by a test at
+all, which is presumably why it never was. `short_path()` now relativises against the repo
+root, lives in `explain.py` as the single copy, and `try_event` imports it.
+**Also fixed, same check:** three prose lines that ran past 80 columns and were being silently
+soft-wrapped by rich — `outreach.py` (82), `duplicate_demo.py` (83), `ladder.py` (100). All
+three reflowed without changing a word.
+**What it cost:** 30 minutes for all four.
+**What it changed about how I build:** the width test only works because it renders at 200 and
+asserts 80. `test_try_frame.py` had that reasoning written in its docstring since Session 9 and
+I applied it to exactly one command. A technique that is right for one frame is right for all
+of them, and copying the assertion is cheaper than copying the lesson later.

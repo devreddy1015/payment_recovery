@@ -77,8 +77,11 @@ def _line(console, rung, verdict, note=""):
         console.print(f'{"":31s}[dim]{note}[/]')
 
 
-def main() -> int:
-    console = Console(width=WIDTH, highlight=False)
+def main(console: Console | None = None) -> int:
+    # Injectable so `make walkthrough` can capture this frame at a known width
+    # with rich's colour intact, and so a test can diff it against the committed
+    # page. A renderer that owns its own console can only be checked by eye.
+    console = console or Console(width=WIDTH, highlight=False)
     spec = world_for(7)
     case = spec.cases[0]
     event = case.event
@@ -138,8 +141,8 @@ def main() -> int:
         if v.decision is Decision.DENY:
             t.stylize("bold red", 27, 34)
         console.print(t)
-    console.print(f'{"":10s}[dim]when she names a date, the system does nothing at '
-                  f'all for three days. That is the feature.[/]\n')
+    console.print(f'{"":10s}[dim]when she names a date, the system does nothing at all\n'
+                  f'{"":10s}for three days. That is the feature.[/]\n')
     return 0
 
 

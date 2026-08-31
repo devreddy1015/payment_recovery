@@ -10,7 +10,6 @@ Everything in it is computed here from real runs. Nothing is typed in.
 from __future__ import annotations
 
 import html
-import subprocess
 from pathlib import Path
 
 from src.core.config import load_yaml
@@ -20,6 +19,7 @@ from src.eval import charts
 from src.eval.headline import _paired, collect
 from src.eval.sweep import SWEEP_SEEDS, crossover, crossover_rate, misspecification
 from src.harness.clock import wall_now
+from src.harness.provenance import git_sha
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "out" / "report.html"
@@ -65,14 +65,6 @@ code{background:#f4f4f4;padding:1px 5px;border-radius:3px;font-size:14px}
 footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--rule);
   color:var(--muted);font-size:13px}
 """
-
-
-def _sha() -> str:
-    try:
-        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT,
-                              capture_output=True, text=True).stdout.strip() or "unknown"
-    except Exception:                                       # noqa: BLE001
-        return "unknown"
 
 
 def _rows(metrics, seeds):
@@ -146,7 +138,7 @@ def build_report() -> int:
         f"<p class='sub'>{seeds} seeds &times; {sim['population']} customers &times; "
         f"{sim['horizon_days']} days &middot; "
         f"{sum(m.pooled.events for m in metrics[Arm.B]) / seeds:,.0f} revenue-at-risk "
-        f"events per seed &middot; git <code>{_sha()}</code></p>",
+        f"events per seed &middot; git <code>{git_sha()}</code></p>",
 
         "<div class='note'>Ground truth is a function of the seed alone, so every arm "
         "faces the same customer with the same true failure cause on the same day. "
@@ -284,7 +276,7 @@ def build_report() -> int:
         "a call is recorded; it is never estimated.</p>",
         "</div>",
         f"<footer>Generated {wall_now():%Y-%m-%d %H:%M} IST &middot; "
-        f"git {_sha()} &middot; headline {seeds} seeds, crossover {CROSSOVER_SEEDS}, "
+        f"git {git_sha()} &middot; headline {seeds} seeds, crossover {CROSSOVER_SEEDS}, "
         f"sweep {SWEEP_SEEDS} &middot; RECOVERY_LLM=replay &middot; "
         f"self-contained build artifact: no server, no state, no framework</footer>",
     ]

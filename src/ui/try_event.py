@@ -27,7 +27,6 @@ forever: no wall clock enters this command, which is also what keeps it inside t
 from __future__ import annotations
 
 import json
-import os
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -75,7 +74,8 @@ from src.core.types import (
     ensure_ist,
     rupees_short,
 )
-from src.ui.explain import WIDTH, render_header, render_policy
+from src.ui.explain import (WIDTH, render_header, render_policy,
+                            short_path as _short)
 
 #: The neutral default. Every field is the WEAKEST position that still permits
 #: contact, so a case file that says nothing gets the most permissive lawful context
@@ -168,16 +168,6 @@ def _history(event: FailureEvent, ctx: Mapping[str, Any], now: datetime) -> Even
         last_pre_debit_notice_at=_dt(h.get("last_pre_debit_notice_at")),
         promise=promise, downtimes=downtimes,
         last_transaction_at=_dt(h.get("last_transaction_at")))
-
-
-def _short(path: Path) -> str:
-    """The echoed command line is part of the frame, so an absolute path handed in by
-    a test or a shell completion must not blow the 80 columns open."""
-    try:
-        rel = os.path.relpath(path, Path.cwd())
-    except ValueError:                                      # different drive
-        return path.name
-    return rel if len(rel) <= len(str(path)) else str(path)
 
 
 def _read(path: Path | None) -> bytes:

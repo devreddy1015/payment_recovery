@@ -59,6 +59,11 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("report", help="build out/report.html")
 
+    wt = sub.add_parser("walkthrough",
+                        help="build out/walkthrough.html from real CLI frames")
+    wt.add_argument("--fast", action="store_true",
+                    help="skip `make prove`, which shells out to pytest per invariant")
+
     a = ap.parse_args(argv)
 
     if a.cmd == "replay":
@@ -109,6 +114,10 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "report":
         from src.eval.report import build_report
         return build_report()
+
+    if a.cmd == "walkthrough":
+        from src.ui.walkthrough import main as walkthrough
+        return walkthrough(include_slow=not a.fast)
     return 2
 
 

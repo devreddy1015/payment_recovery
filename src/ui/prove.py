@@ -84,8 +84,11 @@ def _cell(status: str) -> str:
     }[status]
 
 
-def main() -> int:
-    console = Console(width=100)
+def main(console: Console | None = None) -> int:
+    # Injectable so `make walkthrough` can capture this frame at a known width
+    # with rich's colour intact, and so a test can diff it against the committed
+    # page. A renderer that owns its own console can only be checked by eye.
+    console = console or Console(width=100)
     results = [(inv, _run(inv.test)) for inv in INVARIANTS]
 
     t = Table(box=box.SIMPLE_HEAVY, title="GUARANTEES -- each one is a test, not a claim",

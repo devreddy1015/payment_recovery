@@ -306,6 +306,7 @@ make tail                           # the same log, one coloured line per record
 make chaos-duplicate                # same webhook x3 -> charges=1
 make sweep                          # lift degrades under attack, violations stay 0
 make report                         # out/report.html, self-contained  (~4 min)
+make walkthrough                    # out/walkthrough.html, every frame above (~10s)
 make test                           # everything
 ```
 

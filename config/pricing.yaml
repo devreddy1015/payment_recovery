@@ -1,5 +1,7 @@
-# Cost accounting is ASSERTED, not estimated. tests/unit/test_cost_accounting.py
+# Cost accounting is ASSERTED, not estimated. tests/unit/test_llm_contract.py
 # checks the arithmetic against recorded response.usage, never against a guess.
+# That citation named a file that did not exist until 2026-08-31; the check in
+# tests/unit/test_results_doc.py now covers config/ so it cannot happen twice.
 version: 1
 model_id: "claude-opus-5"
 prompt_version: "v1"

@@ -103,6 +103,29 @@ def test_the_readme_never_calls_arm_d_a_lawbreaker():
         assert forbidden not in readme
 
 
+def test_nothing_anywhere_cites_a_test_file_that_does_not_exist():
+    """Wider than the README check below, and it exists because the narrow one missed.
+
+    `config/pricing.yaml` opened with *"Cost accounting is ASSERTED, not estimated.
+    tests/unit/test_cost_accounting.py checks the arithmetic against recorded
+    response.usage"*. That file never existed. The comment was the only reference to
+    it in the repo, and it sat there reassuring me for eight sessions while `src/llm/`
+    had no test at all.
+
+    A citation is a claim. This sweeps every doc and every config for one.
+    """
+    sources = [ROOT / "README.md", ROOT / "CLAUDE.md",
+               *(ROOT / "docs").glob("*.md"), *(ROOT / "config").glob("*.yaml")]
+    missing = []
+    for src in sources:
+        if not src.exists():
+            continue
+        for cited in re.findall(r"tests/[A-Za-z0-9_/]+\.py", src.read_text(encoding="utf-8")):
+            if not (ROOT / cited).exists():
+                missing.append(f"{src.relative_to(ROOT)} -> {cited}")
+    assert missing == [], f"cited but absent: {missing}"
+
+
 def test_every_invariant_links_to_a_file_that_exists():
     readme = README.read_text(encoding="utf-8")
     for link in re.findall(r"\]\((tests/[^)]+\.py)\)", readme):

@@ -1,0 +1,124 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Control Arm</title><meta name='description' content='A revenue-recovery agent for Indian payment failures that ships with its own counterfactual.'><style>
+:root{
+  --paper:#f6f7f9; --card:#ffffff; --ink:#171a21; --muted:#5c6472;
+  --rule:#e1e5ec; --accent:#2f3fa8; --accent-soft:#eceffb;
+  --term-bg:#0e1117; --term-fg:#c7ccd6; --term-rule:#232833;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#12151c; --card:#191d26; --ink:#e6e9ef; --muted:#98a0b0;
+    --rule:#262c38; --accent:#8b9bff; --accent-soft:#1c2233;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#12151c; --card:#191d26; --ink:#e6e9ef; --muted:#98a0b0;
+  --rule:#262c38; --accent:#8b9bff; --accent-soft:#1c2233;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.shell{max-width:1180px;margin:0 auto;padding:0 24px;display:grid;
+  grid-template-columns:210px minmax(0,1fr);gap:56px;align-items:start}
+@media (max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:0}
+  nav.rail{position:static;border-right:0;border-bottom:1px solid var(--rule);
+    margin-bottom:32px;padding-bottom:20px}
+}
+/* ---- masthead ---- */
+header.top{border-bottom:1px solid var(--rule);background:var(--card)}
+.top .shell{display:block;padding-top:56px;padding-bottom:40px}
+.eyebrow{font:500 12px/1.4 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
+h1{font:600 40px/1.12 "Iowan Old Style",Georgia,"Times New Roman",serif;margin:0 0 14px;
+  letter-spacing:-.02em;text-wrap:balance;max-width:20ch}
+.lede{margin:0;max-width:62ch;color:var(--muted);font-size:17px}
+.stamp{margin:24px 0 0;font:400 13px/1.7 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+  color:var(--muted)}
+.stamp b{color:var(--ink);font-weight:500}
+/* ---- rail ---- */
+nav.rail{position:sticky;top:0;padding:40px 0;border-right:1px solid var(--rule)}
+nav.rail h2{font:500 11px/1 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 16px}
+nav.rail ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;
+  gap:2px}
+nav.rail a{display:flex;gap:10px;text-decoration:none;color:var(--muted);
+  font-size:14px;padding:6px 10px 6px 0;border-radius:4px}
+nav.rail a:hover,nav.rail a:focus-visible{color:var(--accent)}
+nav.rail .n{font:500 12px/1.7 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+  color:var(--accent);min-width:22px}
+main{padding:40px 0 120px;min-width:0;display:flex;flex-direction:column;gap:64px}
+/* ---- sections ---- */
+section{scroll-margin-top:24px}
+section>h2{font:600 26px/1.25 "Iowan Old Style",Georgia,"Times New Roman",serif;margin:0 0 10px;
+  letter-spacing:-.01em;text-wrap:balance}
+.beat{font:500 11px/1 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+.notice{margin:0 0 20px;max-width:66ch;color:var(--muted)}
+p{margin:0 0 14px;max-width:66ch}
+p.body{color:var(--ink)}
+a{color:var(--accent)}
+/* ---- terminal ---- */
+.term-wrap{border:1px solid var(--term-rule);border-radius:7px;overflow:hidden;
+  background:var(--term-bg)}
+.term-bar{display:flex;align-items:center;gap:10px;padding:9px 14px;
+  border-bottom:1px solid var(--term-rule);
+  font:400 12.5px/1.4 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;color:#7d8798}
+.term-bar .dot{width:9px;height:9px;border-radius:50%;background:#2c3340;flex:0 0 auto}
+.term-bar code{color:#9aa4b6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.term-bar .cols{margin-left:auto;color:#5d6675;flex:0 0 auto;font-size:11.5px;letter-spacing:.06em}
+.term-scroll{overflow-x:auto;padding:16px 18px 18px}
+pre.term{margin:0;color:var(--term-fg);
+  font:13px/1.5 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+  white-space:pre}
+/* ---- tabs ---- */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.tabs button{font:500 12.5px/1 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+  padding:8px 11px;border:1px solid var(--rule);background:var(--card);
+  color:var(--muted);border-radius:5px;cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{background:var(--accent-soft);
+  border-color:var(--accent);color:var(--accent)}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.case-head{font:600 17px/1.3 "Iowan Old Style",Georgia,"Times New Roman",serif;margin:0 0 8px}
+/* ---- tables ---- */
+.tbl{overflow-x:auto;border:1px solid var(--rule);border-radius:7px;
+  background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px;
+  font-variant-numeric:tabular-nums}
+th,td{padding:9px 14px;border-bottom:1px solid var(--rule);text-align:right;
+  white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+th{font:500 11px/1.4 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted)}
+td code{font:13px/1 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;color:var(--ink)}
+/* ---- callout ---- */
+.note{border-left:2px solid var(--accent);padding:2px 0 2px 18px;color:var(--muted);
+  margin:0 0 20px;max-width:64ch}
+.caption{color:var(--muted);font-size:13.5px;margin:10px 0 0;max-width:66ch}
+footer{border-top:1px solid var(--rule);background:var(--card);
+  padding:40px 0 64px;color:var(--muted);font-size:14px}
+footer .shell{display:block}
+footer code{font-family:ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;font-size:13px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;
+  transition:none!important}}
+
+.hero{padding:96px 0 8px}
+.cards{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  margin:36px 0 0;padding:0;list-style:none}
+.card{display:flex;flex-direction:column;gap:10px;padding:26px 24px 24px;
+  border:1px solid var(--rule);border-radius:9px;background:var(--card);
+  text-decoration:none;color:inherit}
+.card:hover,.card:focus-visible{border-color:var(--accent)}
+.card h3{margin:0;font:600 20px/1.3 "Iowan Old Style",Georgia,"Times New Roman",serif;
+  letter-spacing:-.01em}
+.card p{margin:0;color:var(--muted);font-size:14.5px;max-width:none}
+.card .go{margin-top:auto;padding-top:8px;color:var(--accent);
+  font:500 12px/1 ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,monospace;
+  letter-spacing:.1em;text-transform:uppercase}
+main.solo{padding:0 0 120px;display:flex;flex-direction:column;gap:56px}
+.shell.one{grid-template-columns:minmax(0,1fr);gap:0}
+</style></head><body><header class='top'><div class='shell one'><p class='eyebrow'>Control Arm</p><h1>A recovery agent that ships with its own counterfactual.</h1><p class='lede'>It classifies a failed Indian payment, proposes a bounded recovery action, submits that action to a policy gate carrying real regulatory and platform citations, and executes only what the gate allows &mdash; then measures the whole thing against control arms and reports incremental lift per payment rail, with a paired confidence interval.</p><p class='stamp'>built <b>2026-08-31 19:56</b> IST &middot; git <b>27ab0c7</b> &middot; static, no server, no network call at view time</p></div></header><div class='shell one'><main class='solo'><section class='hero'><ul class='cards' style='margin-top:0'><a class='card' href='walkthrough.html'><h3>The walkthrough</h3><p>Fourteen terminal frames captured from the real CLI: a money action refused by a named RBI clause, rebooked, and paid. The seven-case webhook pack. The guarantee table. Nothing on it is a screenshot.</p><span class='go'>Open &rarr;</span></a><a class='card' href='report.html'><h3>The measurement report</h3><p>Per-rail lift against Razorpay&#x27;s own documented behaviour, paired bootstrap intervals on the per-seed delta, the price of the gate, the crossover point, and the misspecification sweep. Including the rail where this loses.</p><span class='go'>Open &rarr;</span></a></ul></section><section><h2>What these pages do not prove</h2><p class='body'>The lift is measured on a simulator written by the same person who wrote the agent, so it is a property of that failure model and not of the Indian payments market. Pooled across rails this system is slightly <b>behind</b> the incumbent, and that row is on the page rather than dropped from it.</p><p class='body'>The invariants are a different kind of claim. They are machine-checked over generated inputs, under duplicate and out-of-order webhook delivery and a process crash at every enumerated step. Arm D's counter reads <b>breaches of encoded policy rules</b> &mdash; never violations of law.</p></section></main></div><footer><div class='shell one'><p>Generated by <code>make site</code> from the same renderers the CLI calls. Both pages are byte-identical to the copies in <code>docs/</code>, which <code>tests/unit/test_site.py</code> checks.</p></div></footer></body></html>

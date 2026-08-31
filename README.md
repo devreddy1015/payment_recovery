@@ -307,8 +307,31 @@ make chaos-duplicate                # same webhook x3 -> charges=1
 make sweep                          # lift degrades under attack, violations stay 0
 make report                         # out/report.html, self-contained  (~4 min)
 make walkthrough                    # out/walkthrough.html, every frame above (~10s)
+make site                           # assemble public/ for a static deploy
 make test                           # everything
 ```
+
+### Deploy
+
+The two generated pages are served as a static site. **Vercel runs no build**: a build there
+would have to install matplotlib and shell out to pytest, so a deploy could fail for reasons
+that have nothing to do with the deploy. Instead `make site` assembles `public/` locally from
+the pages in `docs/`, and that directory is committed.
+
+```bash
+make walkthrough && make report   # regenerate the pages (report takes ~4 min)
+make site                         # copy them into public/ + build the index
+```
+
+`make site` prints a warning if a page's burned-in git SHA is not HEAD, so shipping numbers
+built from code the visitor cannot see is loud rather than silent.
+[`tests/unit/test_site.py`](tests/unit/test_site.py) asserts every published page is
+byte-identical to its copy in `docs/`, that `vercel.json` publishes the directory the script
+writes, and that nothing but `public/` is uploaded.
+
+Connecting it: point Vercel at the repo and set **Framework Preset: Other**. `vercel.json`
+pins `outputDirectory` to `public`, `buildCommand` and `installCommand` to empty, and
+`.vercelignore` excludes the source tree, so the deploy is a file copy.
 
 ### Point it at your own payload
 

@@ -67,7 +67,7 @@ def complete_structured(
             f"irreproducible."
         )
 
-    resp = _call_api(rendered_prompt, schema, system, max_retries)
+    resp = _call_api(rendered_prompt, schema, system, max_retries, prompt_version)
     if mode == Mode.RECORD:
         cache.put(resp)
     return resp
@@ -78,7 +78,15 @@ def _call_api(
     schema: Mapping[str, Any],
     system: str,
     max_retries: int,
+    prompt_version: str = PROMPT_VERSION,
 ) -> CachedResponse:
+    """`prompt_version` is threaded in rather than read from the module default.
+
+    It used to be read from the default here while `complete_structured` computed its
+    LOOKUP key from the caller's argument, so recording under any non-default version
+    stored the entry under a key replay would never ask for -- and replay is fatal on
+    a miss, so the next run died and the cache looked corrupt rather than mis-keyed.
+    """
     import anthropic  # imported lazily so replay mode needs no credentials
 
     client = anthropic.Anthropic()
@@ -100,9 +108,9 @@ def _call_api(
 
             payload = _extract_json(msg)
             return CachedResponse(
-                key=cache.cache_key(MODEL_ID, PROMPT_VERSION, rendered_prompt, schema),
+                key=cache.cache_key(MODEL_ID, prompt_version, rendered_prompt, schema),
                 model_name=MODEL_ID,
-                prompt_version=PROMPT_VERSION,
+                prompt_version=prompt_version,
                 content=payload,
                 usage={
                     "input_tokens": msg.usage.input_tokens,

@@ -2,7 +2,7 @@ PY := .venv/bin/python
 SEEDS ?= 30
 ARMS  ?= A,B
 
-.PHONY: help test prove eval walkthrough demo demo-frame demo-live report chaos check-glyphs refresh-cache lint regdoc explain chaos-duplicate run tail replay results demo-hinglish replay-first outreach outreach-adversarial demo-ladder parse-eval sweep try cases
+.PHONY: help test prove eval walkthrough site demo demo-frame demo-live report chaos check-glyphs refresh-cache lint regdoc explain chaos-duplicate run tail replay results demo-hinglish replay-first outreach outreach-adversarial demo-ladder parse-eval sweep try cases
 
 help:
 	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | column -t -s "$$(printf '\t')"
@@ -42,6 +42,9 @@ report:          ## build out/report.html from real runs (~4 min: headline + swe
 
 walkthrough:     ## build out/walkthrough.html: every demo frame, captured from the real CLI
 	$(PY) -m recovery walkthrough
+
+site:            ## assemble public/ for Vercel from the pages in docs/ (no build on deploy)
+	$(PY) -m src.ui.site
 
 chaos:           ## injected-fault suite; asserts the SAFE state, not the absence of exceptions
 	$(PY) -m pytest tests/chaos -q

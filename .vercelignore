@@ -1,0 +1,26 @@
+# Vercel serves `public/` and builds nothing -- `vercel.json` pins outputDirectory, so
+# only that directory is ever published. This file just keeps the source tree out of
+# the deploy, which makes the build faster and its file list honest.
+#
+# Deliberately an explicit exclude list rather than a deny-all (`*` + re-includes):
+# a deny-all can leave the Git integration seeing an empty project, and a clever
+# ignore file is not worth a deploy that fails for a reason unrelated to the site.
+.venv/
+__pycache__/
+.hypothesis/
+.pytest_cache/
+.import_linter_cache/
+.grimp_cache/
+.vscode/
+src/
+tests/
+recovery/
+config/
+fixtures/
+out/
+docs/
+*.md
+Makefile
+pytest.ini
+setup.cfg
+requirements.txt

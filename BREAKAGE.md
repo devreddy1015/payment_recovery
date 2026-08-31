@@ -482,3 +482,50 @@ three reflowed without changing a word.
 asserts 80. `test_try_frame.py` had that reasoning written in its docstring since Session 9 and
 I applied it to exactly one command. A technique that is right for one frame is right for all
 of them, and copying the assertion is cheaper than copying the lesson later.
+
+## 2026-08-31 — the whole LLM layer was uncovered, and two mechanisms said otherwise
+
+**Where:** `src/llm/`, `config/pricing.yaml:1`, `Makefile:refresh-cache`
+**What I expected:** rules 12 and 13 are HARD RULES in CLAUDE.md — model pinned, cache key
+composition, replay fatal on a miss, refusal checked before `.content`, `usage` recorded — so
+something must be checking at least some of them.
+**What happened:** nothing was. `pytest tests/unit -k llm --collect-only` returned **zero
+tests**. The only test file that so much as names `src.llm` is the firewall test, which checks
+what it does *not* import.
+**Why it looked covered, which is the actual finding:**
+  * `config/pricing.yaml` line 1 read *"Cost accounting is ASSERTED, not estimated.
+    `tests/unit/test_cost_accounting.py` checks the arithmetic against recorded
+    `response.usage`, never against a guess."* **That file never existed.** The comment was the
+    only reference to that filename anywhere in the repo. I wrote it in Session 0 as a promise
+    to myself and then read it back for eight sessions as if it were evidence.
+  * `make refresh-cache` runs `RECOVERY_LLM=record pytest tests/unit -q -k llm`. With no test
+    matching `llm`, the target exits 0 having recorded nothing. The one command whose entire
+    job is populating the cache could never populate it, and its success was indistinguishable
+    from its failure.
+  * `tests/unit/test_results_doc.py` already had `test_every_invariant_links_to_a_file_that_exists`.
+    It scans README.md only. The one broken citation in the repo was in `config/`.
+**Real bug found by writing the tests:** `complete_structured` computed its lookup key from the
+`prompt_version` **argument**, while `_call_api` built the stored key and the record's
+`prompt_version` from the **module default**. Recording under any non-default version wrote an
+entry under a key replay would never ask for — and replay is fatal on a miss, so the next run
+dies with `CacheMiss` and the cache looks corrupt rather than mis-keyed. Latent today because
+`draft.py:139` does not pass the argument, so nothing had ever exercised it.
+**My own test was wrong first, and this is the part worth keeping:** the regression test I wrote
+monkeypatched `_call_api` and asserted the round trip. It **passed against the broken code**,
+because the bug lives inside the function the stub replaced. I only caught it because I
+reintroduced the defect to check the test failed. It now stubs the anthropic SDK instead, so the
+real key computation runs, and it is verified red on the defect and green on the fix.
+**Fix:** `tests/unit/test_llm_contract.py`, 27 tests, no API key needed — the SDK is stubbed, so
+`_call_api` is exercised without a network call. `prompt_version` threaded through `_call_api`.
+`pricing.yaml` cites the file that exists. The doc-citation check widened to `config/` and
+`docs/` so a comment cannot claim a test again.
+**What it cost:** 50 minutes.
+**What it changed about how I build:** two things. A citation is a claim and gets checked like
+one — the comment in `pricing.yaml` was load-bearing for my own confidence and cost nothing to
+verify. And a regression test that has never been observed to fail is not a regression test; it
+is a test-shaped object. Reintroducing the defect took ninety seconds and was the only reason I
+learned mine was hollow.
+**Still not covered, said plainly:** no test here makes a real API call, so `fixtures/llm_cache/`
+is still empty and the recorded-cache path has never run against Anthropic. `make refresh-cache`
+now selects 27 tests but none of them records. The cost accounting is checked as arithmetic over
+a `usage` dict, never against a bill.

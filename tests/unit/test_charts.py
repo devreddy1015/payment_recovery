@@ -22,6 +22,7 @@ so than write a test I have not seen fail.
 from __future__ import annotations
 
 import base64
+import warnings
 
 import pytest
 
@@ -130,6 +131,17 @@ def test_it_survives_an_arm_being_added_or_removed(n):
         assert len(drawn) == n
     finally:
         charts.plt.close(fig)
+
+
+def test_a_run_where_nothing_breaches_still_renders():
+    """The outcome this repo argues for is every arm at zero. That is exactly the
+    input that made `set_ylim(-0, 0)` singular, so the ideal case was the one that
+    warned."""
+    clean = [(label, money, 0) for label, money, _ in POINTS]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        fig = charts.price_figure(clean)
+    charts.plt.close(fig)
 
 
 def test_it_still_returns_a_png():

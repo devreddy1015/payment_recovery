@@ -529,3 +529,39 @@ learned mine was hollow.
 is still empty and the recorded-cache path has never run against Anthropic. `make refresh-cache`
 now selects 27 tests but none of them records. The cost accounting is checked as arithmetic over
 a `usage` dict, never against a bill.
+
+## 2026-08-31 — the price-of-the-gate chart printed three labels on top of each other
+
+**Where:** `src/eval/charts.py::price_of_the_gate`, visible in `docs/report.html`
+**What I expected:** five labelled points, four on zero breaches and Arm D up and to the right.
+**What happened:** the four zero-breach labels collided into
+
+```
+B' volume-CBGRotchodpAryC default
+```
+
+the x-axis printed eight ticks of `1,800,000` overlapping each other, and the phrase *"The price
+of the gate"* appeared twice about six millimetres apart — once as the section `<h2>` from
+`report.py` and once as the axes title.
+**Why:** three separate causes with one root. Arm B and Arm C recover within about ₹36,000 of
+each other on an axis 1.6 million wide — under 3% of the width — so labels centred on the
+markers cannot not collide. Eight nine-character tick labels do not fit across nine inches at
+16pt, and **matplotlib overlaps them silently rather than dropping any**, so nothing failed. And
+the chart's own house style says *"the message is in the title"*, which is right for a chart that
+stands alone and wrong for one embedded under a heading that already says it.
+The root is that this was a base64 PNG inside a generated HTML file and the only check it ever
+had was me looking at it. Every other generated artifact in this repo grew a test the moment it
+broke; the charts never broke visibly enough to earn one.
+**Fix:** short arm ids at the markers instead of full names, spread sideways within a crowded
+group — sideways rather than staggered downwards, because the crowded points sit ON zero and a
+downward nudge put `B` under the x-axis on top of a tick, which I only saw because I rendered it
+and looked. Ticks in lakhs with at most six of them. No axes title. `price_figure` split out from
+`price_of_the_gate` so `tests/unit/test_charts.py` can render the figure and compare the actual
+pixel bounding boxes of the drawn text.
+**Found by the new test, not by me:** `set_ylim` went singular when every arm has zero breaches —
+which is the outcome this entire repo argues for. The ideal case was the one that warned.
+**What it cost:** 35 minutes, plus two four-minute report rebuilds.
+**What it changed about how I build:** "the labels do not overlap" is a measurable claim and I had
+been re-checking it by eye on every rebuild, which is the same thing as not checking it. The test
+compares rendered extents, so it fails when someone adds a sixth arm — which is the case I would
+never have thought to look at.

@@ -139,8 +139,10 @@ def price_figure(points: Sequence[tuple[str, float, int]]):
 
     # Headroom so the zero-breach markers are not clipped by the axis line, and so the
     # topmost label has somewhere to sit.
-    tops = [p[2] for p in points] or [1]
-    ax.set_ylim(-max(tops) * 0.06, max(tops) * 1.2)
+    # `or 1` because a run in which NOTHING breaches is the outcome this whole repo is
+    # arguing for, and it must not be the one that renders a degenerate axis.
+    top = max([p[2] for p in points], default=0) or 1
+    ax.set_ylim(-top * 0.06, top * 1.2)
     return fig
 
 

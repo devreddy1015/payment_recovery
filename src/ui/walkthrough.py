@@ -553,7 +553,10 @@ def build(*, include_slow: bool = True, standalone: bool = True) -> str:
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
         "<title>Control Arm Walkthrough</title>"
-        f"<style>{CSS}</style></head><body>{page}</body></html>"
+        f"<style>{CSS}</style>"
+        "<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>"
+        "<script defer src='/_vercel/insights/script.js'></script>"
+        "</head><body>{page}</body></html>"
     )
 
 

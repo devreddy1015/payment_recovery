@@ -16,6 +16,7 @@ from typing import Sequence
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 
 INK = "#1a1a1a"
 MUTED = "#8a8a8a"
@@ -73,23 +74,82 @@ def per_rail_lift(rows: Sequence[tuple[str, float, float, float]]) -> str:
     return _b64(fig)
 
 
-def price_of_the_gate(points: Sequence[tuple[str, float, int]]) -> str:
+def _arm_id(label: str) -> str:
+    """`"B' volume-matched to C"` -> `"B'"`. The leading token of every arm label is
+    its id, which is what the axes need; the rest is what the table beside the chart
+    is for."""
+    return label.split()[0]
+
+
+def price_figure(points: Sequence[tuple[str, float, int]]):
     """points = (arm label, recovered rupees, breaches). The one chart where the
-    caption does as much work as the axes."""
+    caption does as much work as the axes.
+
+    Three things here depart from the house style at the top of this file, and all
+    three are the same reason: four of the five arms sit ON zero breaches, and two of
+    them (B and C) land about 36,000 rupees apart on an axis 1.6 million wide. That is
+    under 3% of the width, so full labels printed at the point collide into each other
+    no matter how they are nudged -- the rendered chart read
+    `B' volume-CBGRotchodpAryC default`, which is worse than no label at all.
+
+      * Short arm ids at the markers, not full labels. Still direct-labelled, which is
+        the part of the style that matters; the full names are in the `Per arm` table
+        immediately above this chart in the report.
+      * Sideways stagger for points that are close on x, so two ids never overlap.
+        Sideways rather than up/down because the crowded points sit ON zero, so a
+        label nudged downwards lands on the x-axis and collides with a tick.
+      * No axes title, because `report.py` already prints `The price of the gate` as
+        the section heading directly above the image and the chart was repeating it
+        verbatim.
+    """
     fig, ax = plt.subplots(figsize=(9, 5))
-    for label, money, breaches in points:
-        colour = BAD if breaches else GOOD
-        ax.scatter(money, breaches, s=190, color=colour, zorder=3)
-        ax.annotate(label, (money, breaches), textcoords="offset points",
-                    xytext=(10, 10), fontsize=15, color=INK)
-    ax.set_title("The price of the gate")
-    ax.set_xlabel("recovered per seed (Rs)")
+    ordered = sorted(points, key=lambda p: p[1])
+    span = max((p[1] for p in ordered), default=1) - min((p[1] for p in ordered), default=0)
+    near = span * 0.08 if span else 1.0        # closer than this on x and they collide
+
+    # Group points that are crowded on x, then spread each group's labels sideways.
+    # Sideways and not up/down: every crowded point here sits ON zero breaches, so a
+    # staggered-down label lands on the x-axis and collides with a tick instead of
+    # with its neighbour, which is not an improvement.
+    groups: list[list[tuple[str, float, int]]] = []
+    for point in ordered:
+        if groups and (point[1] - groups[-1][-1][1]) < near:
+            groups[-1].append(point)
+        else:
+            groups.append([point])
+
+    for group in groups:
+        for i, (label, money, breaches) in enumerate(group):
+            ax.scatter(money, breaches, s=190, color=BAD if breaches else GOOD, zorder=3)
+            nudge = (i - (len(group) - 1) / 2) * 30 if len(group) > 1 else 0
+            ax.annotate(_arm_id(label), (money, breaches), textcoords="offset points",
+                        xytext=(nudge, 17), ha="center",
+                        fontsize=15, fontweight="bold", color=INK)
+
+    ax.set_xlabel("recovered per seed (Rs lakh)")
     ax.set_ylabel("breaches of encoded policy rules")
     ax.ticklabel_format(style="plain", axis="both")
+
+    # Lakhs, not full rupees. Eight labels of `1,800,000` do not fit across nine
+    # inches at 16pt and matplotlib overlaps them silently rather than dropping any.
+    ax.xaxis.set_major_locator(MaxNLocator(nbins=6, prune=None))
     ticks = list(ax.get_xticks())
     ax.set_xticks(ticks)                       # fix the locator before relabelling
-    ax.set_xticklabels([f"{int(t):,}" for t in ticks])
-    return _b64(fig)
+    ax.set_xticklabels([f"{t / 1e5:,.0f}L" for t in ticks])
+
+    # Headroom so the zero-breach markers are not clipped by the axis line, and so the
+    # topmost label has somewhere to sit.
+    tops = [p[2] for p in points] or [1]
+    ax.set_ylim(-max(tops) * 0.06, max(tops) * 1.2)
+    return fig
+
+
+def price_of_the_gate(points: Sequence[tuple[str, float, int]]) -> str:
+    """The b64 PNG. Split from `price_figure` so `tests/unit/test_charts.py` can
+    measure the rendered label boxes -- `_b64` closes the figure, so there is no way
+    to inspect one otherwise, and "the labels do not overlap" is not a claim a human
+    should be re-checking by eye on every rebuild."""
+    return _b64(price_figure(points))
 
 
 def breaches_by_rule(rows: Sequence[tuple[str, float]]) -> str:

@@ -297,7 +297,7 @@ opted-out customer, never contacted outside the permitted window, and never lost
 **That safety result does not depend on my failure model being right** — which is the point of
 separating I1–I8 from the lift number.
 
-The full statement, including the sensitivity sweep and crossover analysis that Session 8 adds,
+The full statement, including the sensitivity sweep and crossover analysis,
 is in [`docs/METRICS.md`](docs/METRICS.md).
 
 ## 7. The exception list, uncensored

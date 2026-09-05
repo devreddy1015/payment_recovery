@@ -89,7 +89,7 @@ A grep is not a proof, and a panel knows it.
 | M5 | `src/agent/exec/`, `src/audit/` | The only actuator. Idempotency, fsync'd append-only JSONL, the `project_history` fold, `replay --explain`. |
 | M6 | `src/agent/tier0/` | 4-tuple classifier, bounded proposal generator, payday scheduler. |
 | M7 | `src/agent/diagnose/` | **Documented stub.** Protocol + deterministic passthrough. See `docs/DECISIONS.md` D1. |
-| M8 | `src/agent/lang/` | Template grammar (Session 6) and reply parsing (Session 7). |
+| M8 | `src/agent/lang/` | Template grammar (`render.py`, I7/I8) and reply parsing (`parse.py`). |
 | M9 | `src/llm/` | Anthropic client + content-addressed response cache. `RECOVERY_LLM=replay` is the default. |
 | M10 | `src/eval/` | Paired bootstrap, sign test, per-rail lift, the generated `docs/RESULTS.md`. |
 | M11 | `src/ui/` | `rich` renderer, `recovery tail`, `make prove`, the generated `docs/REGULATIONS.md`. |

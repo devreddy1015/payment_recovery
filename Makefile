@@ -37,6 +37,9 @@ sweep:           ## misspecification sweep: lift degrades, violations stay zero
 	@$(PY) -c "from src.eval.sweep import misspecification as m; \
 	  [print(f'{r.scenario.name:30s} lift={r.lift_pct:+7.1f}%  {r.wins}/{r.n} seeds  violations={r.violations_c}') for r in m()]"
 
+ablate:          ## leave-one-out: which of the 17 policy rules actually bind
+	@$(PY) -m src.eval.ablation
+
 report:          ## build out/report.html from real runs (~4 min: headline + sweeps)
 	$(PY) -m recovery report
 

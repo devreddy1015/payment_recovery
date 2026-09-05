@@ -107,3 +107,39 @@ x 5 arms in memory, and Session 3 could swap in durability without touching a si
 "All I/O behind ports" is a CLAUDE.md rule; this is the first place it paid.
 
 **Cost.** One extra indirection, and a rule that the fold must never read a sink-specific field.
+
+---
+
+## D6 — ablation measures whether a rule BINDS, not why it does not.
+
+**Decision.** `make ablate` removes one rule at a time and reports three measured numbers —
+`fired` from the intact run's verdicts, `Δexec` from the executed idempotency keys, and `breach`
+from `src/eval/verify.py` reading the log against the unmutated config. It classifies each rule
+BINDS / LATENT / MASKED / OFF and stops there. It does **not** attempt to explain why a latent
+rule is latent.
+
+**Why.** The explanation is the expensive part and the part I would get wrong. "Tier 0 never
+proposes the action" is true for `TCCCPR_TIME_BAND` — of 19,932 outreach proposals across seeds
+1–3, **zero** were scheduled outside 10:00–21:00 — and it is *not* the reason for
+`CARD_RETRY_UNAVAILABLE`, where card-subscription retries reach the gate at `auth_attempts` ∈
+{1, 2, 3} against a boundary of 4, so the case closes before the fourth attempt ever exists.
+Writing one sentence that covers both would have been wrong about one of them. A table of
+measured facts with seven honest LATENT rows is worth more than a table of eight confident
+explanations with one fabricated.
+
+**Cost.** The reader has to do the last step themselves, and "LATENT" looks weaker on a slide
+than a reason would. Accepted: every number in that table survives being asked where it came
+from, which is the only property that matters when someone is trying to break it.
+
+**What would change this.** A per-rule precondition probe over the world — for each rule, how
+often its triggering condition occurs in the generated stream at all. That splits LATENT into
+"the proposer prevented it" and "the world never generated it", which are genuinely different
+findings. It is seventeen bespoke predicates and seventeen chances to be wrong, so it is not
+here.
+
+**MASKED is reported and never asserted.** A rule that fires and still changes nothing is
+shadowed by a higher-severity rule. That is worth seeing, but it moves legitimately with world
+size — `ISSUER_DOWN` is MASKED on a 100-customer slice and BINDS on the full population — so
+asserting it empty would turn a config or population change into a red CI that teaches nothing.
+Same reasoning that kept "Tier-0 coverage ≥ 70%" out of the invariant set.
+

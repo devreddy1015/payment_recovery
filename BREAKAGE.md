@@ -565,3 +565,34 @@ which is the outcome this entire repo argues for. The ideal case was the one tha
 been re-checking it by eye on every rebuild, which is the same thing as not checking it. The test
 compares rendered extents, so it fails when someone adds a sixth arm — which is the case I would
 never have thought to look at.
+
+---
+
+## 2026-09-01 — a policy rule had been binding 205 times a run with no test behind it
+
+**Where:** `config/policy.yaml` PROMISE_ACTIVE (sev 65), `tests/unit/test_rule_boundaries.py`
+**What I expected:** CLAUDE.md says every policy rule needs a fires / does-not-fire pair one unit
+either side of its boundary. Seventeen rules, seventeen boundary pairs. I had never checked that
+claim with anything except my own memory of having written them.
+**What happened:** the new ablation test walks `tests/` by AST looking for a call to each rule's
+predicate function and found sixteen. `promise_active` had none. No test anywhere called it.
+**Why:** PROMISE_ACTIVE is the only rule whose input comes from module 8B (reply understanding)
+rather than from the event envelope or the customer record, so it needed a `PromiseToPay` in the
+history and there was no factory for one. Every other rule could be tested with the factories
+that already existed, so every other rule got tested. The rule itself works — it fires 205 times
+across three seeds and removing it changes 80 executed actions — which is exactly why nothing
+ever drew attention to it. A rule that is silently correct looks identical to a rule that is
+tested.
+**Fix:** a `promise()` factory in `tests/factories.py` and four cases: the grace-day boundary at
+0.99 / 1.0 / 1.01 days, the silent-retry carve-out, the `HUMAN_HANDOFF` case, and the undated
+"I'll pay soon" reply that must suppress nothing. Then
+`test_ablation.py::test_every_rule_has_a_direct_predicate_test` so the count can never silently
+drop to sixteen again.
+**What it cost:** 20 minutes, and it was free — it fell out of building the ablation table for a
+different reason.
+**What it changed about how I build:** I had been treating "every rule has a boundary pair" as a
+rule I follow rather than a property I check, and those are not the same kind of thing. The AST
+scan is nine lines. A grep would not have worked here for a reason worth writing down: `grep
+promise_active` matches the import line, the predicate definition and two comments, so it would
+have reported the rule as covered while it had no test at all.
+

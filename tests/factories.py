@@ -11,6 +11,7 @@ from src.core.enums import (
     ChannelSeverity,
     ConsentBasis,
     ContractStatus,
+    Intent,
     MandateState,
     MessageCategory,
     PaymentMethod,
@@ -28,6 +29,7 @@ from src.core.types import (
     EventId,
     FailureEvent,
     Money,
+    PromiseToPay,
 )
 
 CID = CustomerId("cust_0001")
@@ -94,3 +96,15 @@ def debit(at: datetime, *, amount=499900, idx=1, outcome=None, event_id=EID) -> 
 
 def notice(hours_before: float, at: datetime = DAY0) -> datetime:
     return at - timedelta(hours=hours_before)
+
+
+def promise(promised_at: datetime | None = DAY0, **kw) -> PromiseToPay:
+    """A dated promise to pay. `promised_at=None` is the "I'll pay soon" case: a
+    sentiment, not a commitment, and the rule must treat it as neither."""
+    base = dict(
+        event_id=EID, customer_id=CID, intent=Intent.PROMISE,
+        raw_text="3 tarikh tak kar dunga",
+        message_at=DAY0 - timedelta(days=2), promised_at=promised_at,
+        confidence=0.91, resolver="explicit_day_of_month",
+    )
+    return PromiseToPay(**{**base, **kw})

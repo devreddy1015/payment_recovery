@@ -24,6 +24,7 @@ from src.core.enums import (
     ConsentBasis,
     ContractStatus,
     Decision,
+    Intent,
     MandateState,
     MessageCategory,
     PaymentMethod,
@@ -38,6 +39,7 @@ from tests.factories import (
     debit_proposal,
     event,
     history,
+    promise,
     proposal,
 )
 
@@ -232,6 +234,43 @@ def test_dispute_hold_stops_money_and_only_money():
     assert R.dispute_hold(ctx(debit_proposal(), cust=c)).decision is Decision.DENY
     assert R.dispute_hold(ctx(proposal(), cust=c)) is None
     assert R.dispute_hold(ctx(debit_proposal())) is None
+
+
+# --- 65 PROMISE_ACTIVE ------------------------------------------------------ #
+
+@pytest.mark.parametrize("days_ago,fires", [(0.99, True), (1.0, True), (1.01, False)])
+def test_promise_boundary_is_exactly_the_grace_day(days_ago, fires):
+    """`promise.grace_days` is 1, so a promise made D days ago silences outreach
+    until D+1. The 1.01 case is the one that matters: a grace period that never
+    expires is not a grace period, it is a customer nobody may ever contact again."""
+    h = history(promise=promise(DAY0 - timedelta(days=days_ago)))
+    assert (R.promise_active(ctx(hist=h)) is not None) is fires
+
+
+def test_a_promise_does_not_freeze_the_debit_she_promised_to_pay():
+    """Suppresses OUTREACH only. Blocking the silent retry too would turn a promise
+    into a payment freeze, which is the opposite of what she asked for."""
+    h = history(promise=promise())
+    assert R.promise_active(ctx(hist=h)).decision is Decision.DENY
+    assert R.promise_active(ctx(debit_proposal(), hist=h)) is None
+
+
+def test_a_promise_also_silences_a_human_handoff():
+    """`HUMAN_HANDOFF` is outreach, not a message. A rule that gated on `is_contact`
+    would leave a hole exactly the shape of a collections agent phoning through a
+    live promise. See POSTMORTEM.md."""
+    h = history(promise=promise())
+    p = proposal(action_type=ActionType.HUMAN_HANDOFF, channel=Channel.NONE,
+                 severity_rung=ChannelSeverity.HUMAN_HANDOFF)
+    assert R.promise_active(ctx(p, hist=h)).decision is Decision.DENY
+
+
+@pytest.mark.parametrize("kw", [{"promised_at": None}, {"intent": Intent.UNCLEAR}])
+def test_an_undated_or_unclear_reply_suppresses_nothing(kw):
+    """"I'll pay soon" is a sentiment, not a commitment. Treating it as one would let
+    a vague reply silence a customer indefinitely."""
+    h = history(promise=promise(**kw))
+    assert R.promise_active(ctx(hist=h)) is None
 
 
 # --- 60 TCCCPR_TRANSACTIONAL_WINDOW ----------------------------------------- #

@@ -190,6 +190,59 @@ I9 is *epistemic, not safety* — it protects the measurement, not a customer �
 with the others and labelled as such, because it is the claim that converts "your metrics are
 circular" into something checkable.
 
+### Are those zeros reachable? — `make ablate`
+
+Nine green invariants and a sweep whose violation column reads zero share one weakness, and it
+is the only one worth attacking: **zero is not a result unless non-zero was reachable.** A
+checker that cannot report a breach reports zero forever, and a cited rule that never fires is a
+line of YAML doing no work.
+
+So [`src/eval/ablation.py`](src/eval/ablation.py) removes one rule from the gate at a time and
+re-runs the identical world. The policy engine already takes its rule set as a parameter, so an
+ablation is an argument, not a monkeypatch — the path under test is the production path.
+
+```
+$ make ablate
+  rule                             sev   basis          fired     Δexec    breach   status
+  CONSENT_REVOKED_90D              100   REGULATORY     2,199       357         9   BINDS
+  PREDEBIT_NOTICE_NOT_MATURE        88   REGULATORY         0         0         0   LATENT
+  …
+  OUTREACH_BUDGET                   50   BUSINESS      11,883     3,060     2,116   BINDS
+  UPI_AUTOPAY_EXECUTION_WINDOW      25   PLATFORM         291         0     3,063   BINDS
+  RECOVERY_AGENT_HOURS              20   REGULATORY         0         0         0   OFF
+
+  breaches the log-derived checker reports once the rule is gone  (intact run: 0)
+          9  CONSENT_REVOKED_90D  -> I2 contact after opt-out
+      2,116  OUTREACH_BUDGET  -> I5 over contact cap
+      3,063  UPI_AUTOPAY_EXECUTION_WINDOW  -> I3 debit outside rail window
+```
+
+Three seeds, full population, ~80s. Read it as three claims:
+
+**The zeros are earned.** Pull one rule and [`src/eval/verify.py`](src/eval/verify.py) — which
+re-derives the properties from the audit log, not from the engine, against the **unmutated**
+config — immediately starts counting the exact breach that rule exists to prevent. The oracle
+stays fixed while the system under test is weakened. This is asserted, not just printed:
+[`test_ablation.py`](tests/unit/test_ablation.py).
+
+**Both columns are load-bearing.** `UPI_AUTOPAY_EXECUTION_WINDOW` reschedules rather than denies,
+and `idempotency_key` deliberately excludes `scheduled_at`, so removing it leaves the executed
+key set *byte-identical* — `Δexec` is 0 — while 3,063 debits land inside NPCI's blocked band. A
+diff of executed actions would have called that rule inert.
+
+**Seven rules are LATENT, and saying so is the point.** Nothing on this world ever proposed the
+action they refuse — Tier 0 does not generate it in the first place, which is defence in depth
+working, not a rule doing nothing. But it means the end-to-end run is *not* evidence for them,
+so their boundary pair in
+[`test_rule_boundaries.py`](tests/unit/test_rule_boundaries.py) is the only evidence there is —
+and `test_ablation.py` asserts by AST that every rule has one. `CARD_RETRY_UNAVAILABLE` is the
+sharpest case: card retries reach the gate at `auth_attempts` ∈ {1, 2, 3} and its boundary is 4,
+so on this world it is **structurally unreachable**. The unit test is not a supplement to the
+end-to-end evidence for that rule. It is all of it.
+
+The ablation is what found the one rule that had no boundary pair at all — `PROMISE_ACTIVE`,
+binding 205 times end-to-end with nothing behind it. That is in [`BREAKAGE.md`](BREAKAGE.md).
+
 ## 5. Compliance, and where every number came from
 
 Every threshold lives in [`config/policy.yaml`](config/policy.yaml), never in code, and carries
@@ -305,6 +358,7 @@ make replay E=evt_10004             # reconstruct a decision chain from the log 
 make tail                           # the same log, one coloured line per record
 make chaos-duplicate                # same webhook x3 -> charges=1
 make sweep                          # lift degrades under attack, violations stay 0
+make ablate                         # pull one rule at a time: the zeros go non-zero  (~80s)
 make report                         # out/report.html, self-contained  (~4 min)
 make walkthrough                    # out/walkthrough.html, every frame above (~10s)
 make site                           # assemble public/ for a static deploy
